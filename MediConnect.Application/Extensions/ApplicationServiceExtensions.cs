@@ -13,6 +13,9 @@ namespace Microsoft.Extensions.DependencyInjection
 
             // Sau này có PatientService, DoctorService thì cứ viết tiếp vào đây
 
+            // Dang ki Di cho AuthService
+            services.AddScoped<IAuthService, Authservice>();
+
             return services;
         }
     }

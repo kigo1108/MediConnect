@@ -1,0 +1,45 @@
+﻿using MediConnect.Application.DTOs;
+using MediConnect.Application.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MediConnect.WebApi.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : ControllerBase
+    {
+        private readonly IAuthService _authService;
+
+        public AuthController(IAuthService authService)
+        {
+            _authService = authService;
+        }
+
+        /// <summary>
+        /// Đăng ký tài khoản mới
+        /// </summary>
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        {
+            var message = await _authService.RegisterAsync(request);
+            return Ok(new { Success = true, Message = message });
+        }
+
+        /// <summary>
+        /// Đăng nhập lấy Token
+        /// </summary>
+        [HttpPost("login")]
+        public IActionResult Login([FromBody] LoginRequest request)
+        {
+            // Gọi tầng Service để lấy token
+            var token = _authService.Login(request.Username, request.Password);
+
+            return Ok(new
+            {
+                Success = true,
+                Message = "Đăng nhập thành công",
+                Token = token
+            });
+        }
+    }
+}

@@ -1,0 +1,30 @@
+﻿using MediConnect.Domain.Constants;
+using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace MediConnect.Domain.Entities
+{
+    public class User
+    {
+        public  Guid Id { get; private set; }
+        public string UserName { get; private set; }
+        public string PasswordHash { get; private set; }
+        public string Roles { get; private set; }
+        public DateTime CreatedAt { get; private set; }
+
+        public User() { }
+
+        public User(string username ,string passwordHash,string roles)
+        {
+            Id= Guid.NewGuid();
+            if(username.Length <5 || username.Length>12) throw new ArgumentException("Tên tài khoản phải nằm trong khoảng 5 - 12 ký tự");
+            UserName= username;
+            PasswordHash= passwordHash;
+            Roles = roles;
+            CreatedAt = DateTime.UtcNow;
+        }
+    }
+}

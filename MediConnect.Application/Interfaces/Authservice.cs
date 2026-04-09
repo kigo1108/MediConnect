@@ -1,0 +1,96 @@
+﻿using MediConnect.Application.DTOs;
+using MediConnect.Domain.Constants;
+using MediConnect.Domain.Entities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace MediConnect.Application.Interfaces
+{
+    public class Authservice : IAuthService
+    {
+        private readonly IConfiguration _config;
+        private readonly IGenericRepository<User> _userRepository;
+        private readonly IUnitOfWork _unitOfWork;
+
+        // TIÊM DATABASE VÀO ĐÂY
+        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IUnitOfWork unitOfWork)
+        {
+            _config = config;
+            _userRepository = userRepository;
+            _unitOfWork = unitOfWork;
+        }
+        public async Task<string> Login(string username, string password)
+        {
+            var allUser= await _userRepository.GetAllAsync();
+            var user= allUser.FirstOrDefault(u=> u.UserName==username);
+            if (user==null) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+
+            //so sánh 2 mật khẩu
+            bool isPasswordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
+
+
+
+            if (!isPasswordValid)
+            {
+                throw new UnauthorizedAccessException("Sai tài khoản hoặc mật khẩu.");
+            }
+            return GenerateJwtToken(user.UserName, user.Roles);
+        }
+
+        public async Task<string> RegisterAsync(RegisterRequest request)
+        {
+            var alluser= await _userRepository.GetAllAsync();
+            if(alluser.Any(u=>u.UserName ==request.Username)) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+
+            // 2. Băm mật khẩu (Hash Password) bằng BCrypt
+            string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+            // 3. Tạo Entity User mới
+            var newUser = new User(request.Username, passwordHash, request.Role);
+            // 4. Lưu xuống DB
+            await _userRepository.AddAsync(newUser);
+            await _unitOfWork.SaveChangesAsync();
+
+            return "Đăng ký tài khoản thành công!";
+        }
+
+        private string GenerateJwtToken(string username, string role)
+        {
+            var jwtSettings = _config.GetSection("JwtSettings");
+            var key =new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+
+            //gói thông tin người dùng
+            var Claims = new List<Claim>
+            {
+                new Claim (ClaimTypes.Name, username),
+                new Claim(ClaimTypes.Role, role),
+                new Claim(JwtRegisteredClaimNames.Jti , Guid.NewGuid().ToString())
+            };
+
+
+            //lập bản thiết kế cho token
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(Claims),
+                Expires = DateTime.UtcNow.AddMinutes(double.Parse(jwtSettings["ExpiryMinutes"])),
+                Issuer = jwtSettings["Issuer"],
+                Audience = jwtSettings["Audience"],
+                SigningCredentials = creds
+            };
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var token=tokenHandler.CreateToken(tokenDescriptor);
+
+            return tokenHandler.WriteToken(token);
+
+        }
+
+
+    }
+}

@@ -9,29 +9,40 @@ namespace Microsoft.Extensions.DependencyInjection
         public static IServiceCollection AddSwaggerDocumentation(this IServiceCollection services)
         {
             services.AddEndpointsApiExplorer();
-            services.AddSwaggerGen(c =>
+            services.AddSwaggerGen(options =>
             {
-                // Thêm thông tin dự án cho xịn xò
-                c.SwaggerDoc("v1", new OpenApiInfo
+                // Cấu hình XML comments
+                var xmlFilename = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+                options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename));
+
+                // Cấu hình Security Definition cho JWT
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
-                    Title = "MediConnect API - HIS Mini System",
-                    Version = "v1",
-                    Description = "Hệ thống điều phối khám bệnh thời gian thực"
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Nhập token JWT của bạn vào đây."
+                });
+
+                // Cấu hình Security Requirement (Cú pháp mới bắt buộc cho bản v10)
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
                 });
             });
-
             return services;
         }
 
-        // 2. Hàm cấu hình Middleware (Use)
         public static IApplicationBuilder UseSwaggerDocumentation(this IApplicationBuilder app)
         {
             app.UseSwagger();
-            app.UseSwaggerUI(c =>
+            app.UseSwaggerUI(options =>
             {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "MediConnect API v1");
+                // Nếu bạn dùng hoàn toàn Swashbuckle, hãy trỏ đường dẫn này về cấu hình mặc định của nó
+                options.SwaggerEndpoint("/swagger/v1/swagger.json", "api v1");
             });
-
             return app;
         }
     }

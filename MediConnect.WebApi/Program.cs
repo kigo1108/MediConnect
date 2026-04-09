@@ -1,19 +1,29 @@
-
+using MediConnect.WebApi.Extensions;
+using MediConnect.WebApi.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// 1. Đăng ký Controllers
 builder.Services.AddControllers();
-builder.Services.AddSwaggerDocumentation();
+
+// 2. Đăng ký các Layer (Não bộ & Tay chân)
 builder.Services.AddApplicationServices();
-//builder.Services.AddOpenApi();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-var app = builder.Build();
-app.UseMiddleware<MediConnect.WebApi.Middlewares.ExceptionMiddleware>();
+// 3. Đăng ký Swagger & JWT (Từ các file Extensions của bạn)
+builder.Services.AddSwaggerDocumentation();
+builder.Services.AddJwtAuthentication(builder.Configuration);
 
-// Configure the HTTP request pipeline.
+var app = builder.Build();
+
+// ==========================================
+// THIẾT LẬP ĐƯỜNG ỐNG REQUEST (MIDDLEWARES)
+// ==========================================
+
+// 1. Phễu bắt lỗi phải nằm cao nhất
+app.UseMiddleware<ExceptionMiddleware>();
+
+// 2. Bật giao diện Swagger test API
 if (app.Environment.IsDevelopment())
 {
     app.UseSwaggerDocumentation();
@@ -21,28 +31,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+// 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+// 4. Đích đến
 app.MapControllers();
-app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+app.Run();

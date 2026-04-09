@@ -28,7 +28,7 @@ namespace MediConnect.Domain.Entities
             DoctorId=doctorId;
             DepartmentId=departmentId;
             Diagnosis=diagnosis;
-            CreatedAt = DateTime.Now;
+            CreatedAt = DateTime.UtcNow;
             Status = RecordStatus.Draft;
         }
 

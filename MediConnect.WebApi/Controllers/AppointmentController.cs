@@ -1,10 +1,12 @@
 ﻿using MediConnect.Application.DTOs;
 using MediConnect.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 
 namespace MediConnect.WebApi.Controllers
 {
+    [Authorize]
     [ApiController]
     // 2. Tự động lấy chữ "Appointment" làm URL: /api/Appointment
     [Route("api/[controller]")]

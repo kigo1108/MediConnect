@@ -1,0 +1,13 @@
+﻿using MediConnect.Application.DTOs;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace MediConnect.Application.Interfaces
+{
+    public interface IAuthService
+    {
+        Task<string> Login(string username, string password);
+        Task<string> RegisterAsync(RegisterRequest request);
+    }
+}

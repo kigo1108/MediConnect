@@ -16,6 +16,7 @@ namespace MediConnect.Infrastructure.Data
         public DbSet<Doctor> Doctors { get; set; }
         public DbSet<MedicalRecord> MedicalRecords { get; set; }
         public DbSet<Patient> Patients { get; set; }
+        public DbSet<User> Users { get; set; }
 
     }
 }
