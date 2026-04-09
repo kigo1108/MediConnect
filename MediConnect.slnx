@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MediConnect.Application/MediConnect.Application.csproj" />
+  <Project Path="MediConnect.Domain/MediConnect.Domain.csproj" />
+  <Project Path="MediConnect.Infrastructure/MediConnect.Infrastructure.csproj" />
+  <Project Path="MediConnect.WebApi/MediConnect.WebApi.csproj" />
+</Solution>
