@@ -1,4 +1,6 @@
-﻿using MediConnect.Infrastructure.Data;
+﻿using MediConnect.Application.Interfaces;
+using MediConnect.Infrastructure.Data;
+using MediConnect.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -13,6 +15,11 @@ namespace Microsoft.Extensions.DependencyInjection
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+            // Đăng ký GenericRepository dùng chung cho mọi Entity
+            services.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));
+            // Đăng ký UnitOfWork
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             return services;
         }
