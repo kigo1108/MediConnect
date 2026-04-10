@@ -14,11 +14,14 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Patient> _patientRepository;
         private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IUnitOfWork _unitOfWork;
-        public AppointmentService(IGenericRepository<Appointment> appointmentRepository , IGenericRepository<Patient> patientRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork)
+        private readonly IGenericRepository<Doctor> _doctorRepository;
+
+        public AppointmentService(IGenericRepository<Appointment> appointmentRepository , IGenericRepository<Patient> patientRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository)
         {
             _appointmentRepository = appointmentRepository;
             _patientRepository = patientRepository;
             _departmentRepository = departmentRepository;
+            _doctorRepository = doctorRepository;
             _unitOfWork = unitOfWork;
         }
 
@@ -36,18 +39,24 @@ namespace MediConnect.Application.Services
                     PatientName = a.Patient.FullName,
                     DepartmentName = a.Department.Name,
                     DoctorName = a.Doctor != null ? a.Doctor.FullName : "chưa xắp xếp",
+                    AppointmentId =a.Id
 
                 }).ToList();
 
             return myAppointmet;
         }
 
-        public async Task<int> CheckInPatientAsync(Guid appointmentId)
+        public async Task<int> CheckInPatientAsync(Guid appointmentId, Guid currentPatientId)
         {
             var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
             if (appointment == null)
             {
                 throw new KeyNotFoundException("Không tìm thấy lịch hẹn");
+            }
+            if (appointment.PatientId != currentPatientId)
+            {
+                // Nếu ID trong Token không khớp với ID chủ nhân của lịch hẹn -> Đá văng!
+                throw new UnauthorizedAccessException("Cảnh báo bảo mật: Bạn không có quyền Check-in cho lịch khám của người khác!");
             }
             // 1. CHẶN SPAM CLICK: Nếu bệnh nhân đã có số rồi thì trả về luôn số đó
             if (appointment.QueueNumber.HasValue)
@@ -87,8 +96,23 @@ namespace MediConnect.Application.Services
             {
                 throw new KeyNotFoundException($"Không có khoa với id:{request.DepartmentId} ");
             }
+            if (request.DoctorId.HasValue) // Nếu người dùng có chọn Bác sĩ
+            {
+                var doctor = await _doctorRepository.GetByIdAsync(request.DoctorId.Value);
+                if (doctor == null)
+                {
+                    throw new KeyNotFoundException("Bác sĩ bạn chọn không tồn tại trong hệ thống.");
+                }
 
-            var  appointment =new Appointment
+                // Kiểm tra xem Bác sĩ này có nằm trong Khoa mà bệnh nhân vừa chọn không?
+                if (doctor.DepartmentId != request.DepartmentId)
+                {
+                    throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không làm việc tại Khoa {department.Name}!");
+                }
+            }
+
+
+            var appointment =new Appointment
             (
                 PatientId,
                 request.DepartmentId,

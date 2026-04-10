@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection.Emit;
 using System.Text;
 
 namespace MediConnect.Application.DTOs
@@ -11,5 +12,6 @@ namespace MediConnect.Application.DTOs
         public string DepartmentName { get; set; }=string.Empty;
         public string? DoctorName { get; set; }
         public DateTime AppointmentDate { get; set; }
+        public Guid AppointmentId { get; set; }
     }
 }

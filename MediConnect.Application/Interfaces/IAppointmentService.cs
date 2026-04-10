@@ -3,12 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace MediConnect.Application.Services
+namespace MediConnect.Application.Interfaces
 {
     public interface IAppointmentService
     {
         Task<List<GetAppointment>> GetAllAppointment(Guid Id);
-        Task<int> CheckInPatientAsync(Guid appointmentId);
+        Task<int> CheckInPatientAsync(Guid appointmentId, Guid currentPatientId);
         Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request);
     }
 }

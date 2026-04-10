@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.Services;
+﻿using MediConnect.Application.Interfaces;
+using MediConnect.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Microsoft.Extensions.DependencyInjection
@@ -14,7 +15,12 @@ namespace Microsoft.Extensions.DependencyInjection
 
             // Dang ki Di cho AuthService
             services.AddScoped<IAuthService, Authservice>();
-
+            // Dang ki Di cho DoctorService
+            services.AddScoped<IDoctorService, DoctorService>();
+            // Dang ki Di cho DepartmentService
+            services.AddScoped<IDepartmentService, DepartmentService>();
+            // Dang ki Di cho Schedule
+            services.AddScoped<IScheduleService, ScheduleService>();
             return services;
         }
     }

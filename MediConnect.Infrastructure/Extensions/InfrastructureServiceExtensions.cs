@@ -20,6 +20,7 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));
             // Đăng ký UnitOfWork
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            
 
             return services;
         }

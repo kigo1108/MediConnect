@@ -1,5 +1,5 @@
 ﻿using MediConnect.Application.DTOs;
-using MediConnect.Application.Services;
+using MediConnect.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore.Query.Internal;
@@ -30,12 +30,12 @@ namespace MediConnect.WebApi.Controllers
                 return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
             }
             Guid userId = Guid.Parse(userIdString);
-            var allappointment = _appointmentService.GetAllAppointment(userId);
+            var allappointment = await _appointmentService.GetAllAppointment(userId);
             if (allappointment == null) throw new ArgumentException ("bạn chưa đăng kí lịch khám");
             return Ok(new
             {
                 Success = true,
-                Message = "Đặt lịch khám thành công",
+                Message = "lấy lịch khám thành công",
                 Data = allappointment
             });
         }
@@ -46,8 +46,13 @@ namespace MediConnect.WebApi.Controllers
         [HttpPost("{appointmentId}/check-in")]
         public async Task<IActionResult> Check_in(Guid appointmentId)
         {
-
-           int queueNumber =await _appointmentService.CheckInPatientAsync(appointmentId);
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+            Guid currentPatientId = Guid.Parse(userIdString);
+            int queueNumber =await _appointmentService.CheckInPatientAsync(appointmentId, currentPatientId);
             return Ok(new
             {
                 Success = true,

@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace MediConnect.Application.Services
+namespace MediConnect.Application.Interfaces
 {
     public interface IAuthService
     {
