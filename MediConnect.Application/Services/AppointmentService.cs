@@ -3,6 +3,7 @@ using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
 using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Text;
 
 namespace MediConnect.Application.Services
@@ -32,13 +33,9 @@ namespace MediConnect.Application.Services
             await _unitOfWork.SaveChangesAsync();
         }
 
-        public async Task<Guid> CreareAppoimentAsync(CreateAppointmentRequest request)
+        public async Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request)
         {
-            var patient = await _patientRepository.GetByIdAsync(request.PatientId);
-            if (patient == null)
-            {
-                throw new KeyNotFoundException($"Không có bệnh nhân với id:{request.PatientId} ");
-            }
+            
             var department= await _departmentRepository.GetByIdAsync(request.DepartmentId);
             if (department == null)
             {
@@ -47,7 +44,7 @@ namespace MediConnect.Application.Services
 
             var  appointment =new Appointment
             (
-                request.PatientId,
+                PatientId,
                 request.DepartmentId,
                 request.DoctorId,
                 request.AppointmentDate

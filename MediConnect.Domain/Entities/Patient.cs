@@ -9,18 +9,24 @@ public class Patient
 
 
     private Patient() { }
-    public Patient (string name, DateTime date, string nationalId,  string phoneNumber, bool isMale)
+    public Patient (Guid id,string name, DateTime date, string nationalId,  string phoneNumber)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new ArgumentException("tên bệnh nhân không được để trống");
                 
         }
-        if (date > DateTime.Now) 
+        if (date > DateTime.UtcNow) 
         {
             throw new ArgumentException("ngày sinh không được lớn hơn ngày hiện tại");
         }
-        Id= Guid.NewGuid(); FullName = name; DateOfBirth = date; NationalId = nationalId; PhoneNumber = phoneNumber; IsMale = isMale;
+        Id = id;  FullName = name; DateOfBirth = date; NationalId = nationalId; PhoneNumber = phoneNumber;
 
+    }
+
+    public Patient(Guid id, string fullName)
+    {
+        Id = id;
+        FullName = fullName;
     }
 }

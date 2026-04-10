@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
 using System.Text;
+using System.Xml.Linq;
 
 namespace MediConnect.Domain.Entities
 {
@@ -11,18 +12,25 @@ namespace MediConnect.Domain.Entities
     {
         public  Guid Id { get; private set; }
         public string UserName { get; private set; }
+        public string FullName { get; private set; }
         public string PasswordHash { get; private set; }
         public string Roles { get; private set; }
         public DateTime CreatedAt { get; private set; }
 
         public User() { }
 
-        public User(string username ,string passwordHash,string roles)
+        public User(string username ,string name,string passwordHash,string roles)
         {
             Id= Guid.NewGuid();
             if(username.Length <5 || username.Length>12) throw new ArgumentException("Tên tài khoản phải nằm trong khoảng 5 - 12 ký tự");
             UserName= username;
-            PasswordHash= passwordHash;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("Họ và tên không được để trống");
+
+            }
+            FullName= name;
+            PasswordHash = passwordHash;
             Roles = roles;
             CreatedAt = DateTime.UtcNow;
         }

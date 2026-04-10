@@ -3,6 +3,7 @@ using MediConnect.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore.Query.Internal;
+using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
@@ -23,6 +24,7 @@ namespace MediConnect.WebApi.Controllers
         [HttpPost("{appointmentId}/check-in")]
         public async Task<IActionResult> Check_in(Guid appointmentId, [FromBody] CheckInRequest queueNumber)
         {
+
             await _appointmentService.CheckInPatientAsync(appointmentId, queueNumber.QueueNumber);
             return Ok(new
             {
@@ -37,7 +39,14 @@ namespace MediConnect.WebApi.Controllers
         [HttpPost("Create_Appointment")]
         public async Task<IActionResult> CreateAppointment([FromBody] CreateAppointmentRequest request)
         {
-            var newAppointmentId =await _appointmentService.CreareAppoimentAsync(request);
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+
+            Guid currentPatientId = Guid.Parse(userIdString);
+            var newAppointmentId =await _appointmentService.CreareAppoimentAsync(currentPatientId, request);
             return Ok(new
             {
                 Success = true,

@@ -29,10 +29,10 @@ namespace MediConnect.WebApi.Controllers
         /// Đăng nhập lấy Token
         /// </summary>
         [HttpPost("login")]
-        public IActionResult Login([FromBody] LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
             // Gọi tầng Service để lấy token
-            var token = _authService.Login(request.Username, request.Password);
+            var token = await _authService.Login(request.Username, request.Password);
 
             return Ok(new
             {

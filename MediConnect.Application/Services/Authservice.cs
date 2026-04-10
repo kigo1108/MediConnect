@@ -17,20 +17,22 @@ namespace MediConnect.Application.Services
     {
         private readonly IConfiguration _config;
         private readonly IGenericRepository<User> _userRepository;
+        private readonly IGenericRepository<Patient> _patientRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         // TIÊM DATABASE VÀO ĐÂY
-        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IUnitOfWork unitOfWork)
+        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IGenericRepository<Patient> patientRepository, IUnitOfWork unitOfWork)
         {
             _config = config;
             _userRepository = userRepository;
+            _patientRepository = patientRepository;
             _unitOfWork = unitOfWork;
         }
         public async Task<string> Login(string username, string password)
         {
             var allUser= await _userRepository.GetAllAsync();
             var user= allUser.FirstOrDefault(u=> u.UserName==username);
-            if (user==null) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+            if (user==null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
 
             //so sánh 2 mật khẩu
             bool isPasswordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
@@ -41,7 +43,7 @@ namespace MediConnect.Application.Services
             {
                 throw new UnauthorizedAccessException("Sai tài khoản hoặc mật khẩu.");
             }
-            return GenerateJwtToken(user.UserName, user.Roles);
+            return GenerateJwtToken(user.Id,user.UserName, user.Roles);
         }
 
         public async Task<string> RegisterAsync(RegisterRequest request)
@@ -52,15 +54,19 @@ namespace MediConnect.Application.Services
             // 2. Băm mật khẩu (Hash Password) bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
             // 3. Tạo Entity User mới với role mặc định là User
-            var newUser = new User(request.Username, passwordHash, AppRoles.User);
+            var newUser = new User(request.Username ,request.FullName , passwordHash, AppRoles.Patient);
+            // 4. tự động tạo 1 patient có chung id với user vừa tạo
+            var newPatient = new Patient(newUser.Id, request.FullName);
+
             // 4. Lưu xuống DB
             await _userRepository.AddAsync(newUser);
+            await _patientRepository.AddAsync(newPatient);
             await _unitOfWork.SaveChangesAsync();
 
             return "Đăng ký tài khoản thành công!";
         }
 
-        private string GenerateJwtToken(string username, string role)
+        private string GenerateJwtToken(Guid Id, string username, string role)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
             var key =new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]));
@@ -70,6 +76,7 @@ namespace MediConnect.Application.Services
             //gói thông tin người dùng
             var Claims = new List<Claim>
             {
+                new Claim(ClaimTypes.NameIdentifier, Id.ToString()),
                 new Claim (ClaimTypes.Name, username),
                 new Claim(ClaimTypes.Role, role),
                 new Claim(JwtRegisteredClaimNames.Jti , Guid.NewGuid().ToString())

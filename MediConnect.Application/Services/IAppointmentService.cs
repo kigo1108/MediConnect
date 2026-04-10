@@ -8,6 +8,6 @@ namespace MediConnect.Application.Services
     public interface IAppointmentService
     {
         Task CheckInPatientAsync(Guid appointmentId, int queueNumber);
-        Task<Guid> CreareAppoimentAsync(CreateAppointmentRequest request);
+        Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request);
     }
 }
