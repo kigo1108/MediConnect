@@ -1,9 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Linq.Expressions;
 
 namespace MediConnect.Application.Interfaces
-{
+{       
     public interface IGenericRepository<T> where T : class
     {
          Task<T?> GetByIdAsync(Guid id);
@@ -11,6 +12,8 @@ namespace MediConnect.Application.Interfaces
          Task DeleteAsync(Guid id);
          Task AddAsync(T entity); 
          void UpdateAsync(T entity);
+        Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate,
+        params Expression<Func<T, object>>[] includes);
 
     }
 }

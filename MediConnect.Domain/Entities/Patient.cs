@@ -3,13 +3,13 @@ public class Patient
     public Guid Id {  get; private set; }
     public string FullName {  get;private set; }
     public DateTime DateOfBirth { get;private set; }
-    public string NationalId { get; private set; }
-    public string PhoneNumber { get; private set; }
+    public string? NationalId { get; private set; }
+    public string? PhoneNumber { get; private set; }
     public bool IsMale { get; private set; }
 
 
     private Patient() { }
-    public Patient (Guid id,string name, DateTime date, string nationalId,  string phoneNumber)
+    public Patient (Guid id,string name, DateTime date, string? nationalId,  string phoneNumber)
     {
         if (string.IsNullOrWhiteSpace(name))
         {

@@ -22,15 +22,61 @@ namespace MediConnect.Application.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task CheckInPatientAsync(Guid appointmentId, int queueNumber)
+        public async Task<List<GetAppointment>> GetAllAppointment(Guid Id)
+        {
+            var allAppointment = await _appointmentRepository.FindAsync(
+                t=>t.PatientId == Id,
+                t=>t.Patient,
+                t=>t.Department,
+                t=>t.Doctor);
+            var myAppointmet = allAppointment
+                .OrderByDescending(t => t.AppointmentDate)
+                .Select(a => new GetAppointment
+                {
+                    PatientName = a.Patient.FullName,
+                    DepartmentName = a.Department.Name,
+                    DoctorName = a.Doctor != null ? a.Doctor.FullName : "chưa xắp xếp",
+
+                }).ToList();
+
+            return myAppointmet;
+        }
+
+        public async Task<int> CheckInPatientAsync(Guid appointmentId)
         {
             var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
             if (appointment == null)
             {
                 throw new KeyNotFoundException("Không tìm thấy lịch hẹn");
             }
+            // 1. CHẶN SPAM CLICK: Nếu bệnh nhân đã có số rồi thì trả về luôn số đó
+            if (appointment.QueueNumber.HasValue)
+            {
+                return appointment.QueueNumber.Value;
+            }
+
+            // 2. XỬ LÝ MÚI GIỜ: Chỉ đếm những người có cùng ngày khám với lịch hẹn này
+            var targetDate = appointment.AppointmentDate.Date;
+            var nextDate = targetDate.AddDays(1);
+
+            // 3. TÌM KIẾM ĐÚNG CHUẨN (Thêm dấu >=)
+            var existingAppointments = await _appointmentRepository.FindAsync(
+                t => t.DepartmentId == appointment.DepartmentId
+                && t.AppointmentDate >= targetDate // Sửa > thành >=
+                && t.AppointmentDate < nextDate
+                && t.QueueNumber.HasValue);
+
+            var existingQueues = existingAppointments
+                .Select(a => a.QueueNumber.Value)
+                .ToList();
+
+            // 4. Lấy số lớn nhất + 1, nếu chưa có ai thì là số 1
+            int queueNumber = existingQueues.Any() ? existingQueues.Max() + 1 : 1;
+
             appointment.CheckIn(queueNumber);
             await _unitOfWork.SaveChangesAsync();
+
+            return queueNumber;
         }
 
         public async Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request)
@@ -54,5 +100,7 @@ namespace MediConnect.Application.Services
             await _unitOfWork.SaveChangesAsync();
             return appointment.Id;
         }
+
+        
     }
 }

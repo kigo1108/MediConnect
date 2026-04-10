@@ -14,29 +14,52 @@ namespace MediConnect.WebApi.Controllers
     public class AppointmentController : ControllerBase
     {
         private IAppointmentService _appointmentService;
-        public AppointmentController(IAppointmentService appointmentService) {
+        public AppointmentController(IAppointmentService appointmentService)
+        {
             _appointmentService = appointmentService;
+        }
+        ///<summary>
+        ///lấy tất cả danh sách appointment
+        ///</summary>
+        [HttpGet("GetAllApointment")]
+        public async Task<IActionResult> Getallappoinment()
+        {
+            var userIdString= User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+            Guid userId = Guid.Parse(userIdString);
+            var allappointment = _appointmentService.GetAllAppointment(userId);
+            if (allappointment == null) throw new ArgumentException ("bạn chưa đăng kí lịch khám");
+            return Ok(new
+            {
+                Success = true,
+                Message = "Đặt lịch khám thành công",
+                Data = allappointment
+            });
         }
 
         ///<summary>
         ///Check in
         ///</summary>
         [HttpPost("{appointmentId}/check-in")]
-        public async Task<IActionResult> Check_in(Guid appointmentId, [FromBody] CheckInRequest queueNumber)
+        public async Task<IActionResult> Check_in(Guid appointmentId)
         {
 
-            await _appointmentService.CheckInPatientAsync(appointmentId, queueNumber.QueueNumber);
+           int queueNumber =await _appointmentService.CheckInPatientAsync(appointmentId);
             return Ok(new
             {
                 Success = true,
                 Message = "Check-in thành công",
-                QueueNumber = queueNumber.QueueNumber
+                QueueNumber = queueNumber
             });
         }
         /// <summary>
         /// Đặt lịch khám mới
         /// </summary>
         [HttpPost("Create_Appointment")]
+        [Authorize]
         public async Task<IActionResult> CreateAppointment([FromBody] CreateAppointmentRequest request)
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -46,19 +69,13 @@ namespace MediConnect.WebApi.Controllers
             }
 
             Guid currentPatientId = Guid.Parse(userIdString);
-            var newAppointmentId =await _appointmentService.CreareAppoimentAsync(currentPatientId, request);
+            var newAppointmentId = await _appointmentService.CreareAppoimentAsync(currentPatientId, request);
             return Ok(new
             {
                 Success = true,
                 Message = "Đặt lịch khám thành công",
                 Data = newAppointmentId
             });
-        }
-        // 4. DTO (Data Transfer Object) nhỏ gọn để hứng dữ liệu JSON từ Client gửi lên
-        // Ví dụ Client gửi: { "queueNumber": 15 }
-        public class CheckInRequest
-        {
-            public int QueueNumber { get; set; }
         }
     }
 }
