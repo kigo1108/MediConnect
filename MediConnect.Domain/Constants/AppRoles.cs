@@ -9,5 +9,6 @@ namespace MediConnect.Domain.Constants
         public const string Admin = "Admin";
         public const string Doctor = "Doctor";
         public const string Patient = "Patient";
+        public const string User = "User";
     }
 }

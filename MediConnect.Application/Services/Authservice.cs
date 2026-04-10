@@ -1,4 +1,5 @@
 ﻿using MediConnect.Application.DTOs;
+using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
 using MediConnect.Domain.Entities;
 using Microsoft.Extensions.Configuration;
@@ -10,7 +11,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace MediConnect.Application.Interfaces
+namespace MediConnect.Application.Services
 {
     public class Authservice : IAuthService
     {
@@ -50,8 +51,8 @@ namespace MediConnect.Application.Interfaces
 
             // 2. Băm mật khẩu (Hash Password) bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-            // 3. Tạo Entity User mới
-            var newUser = new User(request.Username, passwordHash, request.Role);
+            // 3. Tạo Entity User mới với role mặc định là User
+            var newUser = new User(request.Username, passwordHash, AppRoles.User);
             // 4. Lưu xuống DB
             await _userRepository.AddAsync(newUser);
             await _unitOfWork.SaveChangesAsync();

@@ -1,5 +1,5 @@
 ﻿using MediConnect.Application.DTOs;
-using MediConnect.Application.Interfaces;
+using MediConnect.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers

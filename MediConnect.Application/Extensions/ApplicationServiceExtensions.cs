@@ -1,5 +1,4 @@
-﻿using MediConnect.Application.Interfaces;
-using MediConnect.Application.Services;
+﻿using MediConnect.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Microsoft.Extensions.DependencyInjection
