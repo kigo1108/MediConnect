@@ -15,23 +15,26 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IGenericRepository<Doctor> _doctorRepository;
+        private readonly IGenericRepository<DoctorSchedule> _scheduleRepository;
 
-        public AppointmentService(IGenericRepository<Appointment> appointmentRepository , IGenericRepository<Patient> patientRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository)
+        public AppointmentService(IGenericRepository<Appointment> appointmentRepository, IGenericRepository<Patient> patientRepository,
+            IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository, IGenericRepository<DoctorSchedule> scheduleRepository)
         {
             _appointmentRepository = appointmentRepository;
             _patientRepository = patientRepository;
             _departmentRepository = departmentRepository;
             _doctorRepository = doctorRepository;
+            _scheduleRepository = scheduleRepository;
             _unitOfWork = unitOfWork;
         }
 
         public async Task<List<GetAppointment>> GetAllAppointment(Guid Id)
         {
             var allAppointment = await _appointmentRepository.FindAsync(
-                t=>t.PatientId == Id,
-                t=>t.Patient,
-                t=>t.Department,
-                t=>t.Doctor);
+                t => t.PatientId == Id,
+                t => t.Patient,
+                t => t.Department,
+                t => t.Doctor);
             var myAppointmet = allAppointment
                 .OrderByDescending(t => t.AppointmentDate)
                 .Select(a => new GetAppointment
@@ -39,7 +42,7 @@ namespace MediConnect.Application.Services
                     PatientName = a.Patient.FullName,
                     DepartmentName = a.Department.Name,
                     DoctorName = a.Doctor != null ? a.Doctor.FullName : "chưa xắp xếp",
-                    AppointmentId =a.Id
+                    AppointmentId = a.Id
 
                 }).ToList();
 
@@ -90,12 +93,17 @@ namespace MediConnect.Application.Services
 
         public async Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request)
         {
-            
-            var department= await _departmentRepository.GetByIdAsync(request.DepartmentId);
+            if (request.AppointmentDate.Date < DateTime.UtcNow.Date)
+            {
+                throw new InvalidOperationException("Lỗi nghiệp vụ: Ngày hẹn không được phép là ngày trong quá khứ!");
+            }
+            var department = await _departmentRepository.GetByIdAsync(request.DepartmentId);
             if (department == null)
             {
                 throw new KeyNotFoundException($"Không có khoa với id:{request.DepartmentId} ");
             }
+            var requestedDate = request.AppointmentDate.Date;
+            var requestedTime = request.AppointmentDate.TimeOfDay;
             if (request.DoctorId.HasValue) // Nếu người dùng có chọn Bác sĩ
             {
                 var doctor = await _doctorRepository.GetByIdAsync(request.DoctorId.Value);
@@ -109,10 +117,38 @@ namespace MediConnect.Application.Services
                 {
                     throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không làm việc tại Khoa {department.Name}!");
                 }
+                // lấy tất cả các ca của bác sĩ đó trong ngày mà bệnh nhân chọn
+                var schedules = await _scheduleRepository.FindAsync(
+                t => t.DoctorId == request.DoctorId.Value
+                && t.ScheduleDate == requestedDate);
+                // Kiểm tra xem có ca nào phù hợp với thời gian mà bệnh nhân chọn không
+                var validSchedule = schedules.FirstOrDefault(s => s.StartTime <= requestedTime && s.EndTime > requestedTime);
+
+                if (validSchedule == null) throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không có lịch làm việc vào thời gian bạn chọn!");
+
+
+                // Đếm trong ca đó có bao nhiêu bệnh nhân đã đặt lịch hẹn rồi
+                var existingAppointments = await _appointmentRepository.FindAsync(
+                    t => t.DoctorId == request.DoctorId.Value
+                    && t.AppointmentDate.Date == requestedDate
+                    && t.AppointmentDate.TimeOfDay >= validSchedule.StartTime
+                    && t.AppointmentDate.TimeOfDay < validSchedule.EndTime);
+
+
+                // Nếu số lượng đã đạt max thì không cho đặt nữa
+                if (existingAppointments.Count() >= validSchedule.MaxAppointments)
+                {
+                    throw new InvalidOperationException($"Lỗi nghiệp vụ: Ca làm việc của Bác sĩ {doctor.FullName} vào thời gian bạn chọn đã đầy! Vui lòng chọn thời gian khác.");
+                }
+            }
+            else
+            {
+                // Tạm thời hệ thống yêu cầu chọn Bác sĩ để check Lịch. (Có thể làm tính năng auto-assign ở phase sau)
+                throw new ArgumentException("Hệ thống hiện tại yêu cầu bạn phải chọn Bác sĩ để đối chiếu lịch làm việc.");
             }
 
-
-            var appointment =new Appointment
+            // Lưu vào database
+            var appointment = new Appointment
             (
                 PatientId,
                 request.DepartmentId,
@@ -120,11 +156,40 @@ namespace MediConnect.Application.Services
                 request.AppointmentDate
             );
 
-            await _appointmentRepository.AddAsync( appointment );
+            await _appointmentRepository.AddAsync(appointment);
             await _unitOfWork.SaveChangesAsync();
             return appointment.Id;
         }
 
-        
+        // Hàm lấy số bệnh nhân đang chờ khám của một bác sĩ
+        public async Task<List<WaitingPatientResponse>> GetWaitingPatientsForDoctorAsync(Guid doctorId)
+        {
+            var today = DateTime.UtcNow.Date;
+            var tomorrow = today.AddDays(1);
+
+            var waitingPatients = await _appointmentRepository.FindAsync(
+                t => t.DoctorId == doctorId
+                && t.AppointmentDate >= today
+                && t.AppointmentDate < tomorrow
+                && t.QueueNumber.HasValue, // Chỉ lấy những bệnh nhân đã Check-in (có số thứ tự)
+                t => t.Patient
+                );
+            if(waitingPatients == null || !waitingPatients.Any())
+            {
+                throw new KeyNotFoundException($"Không tìm thấy lịch hẹn nào cho bác sĩ với id: {doctorId}");
+            }
+
+            var response = waitingPatients
+                .OrderBy(t=> t.QueueNumber) // Sắp xếp theo thời gian hẹn để bác sĩ biết ai đến trước ai đến sau
+                .Select(a => new WaitingPatientResponse
+                {
+                    AppointmentId = a.Id,
+                    PatientName = a.Patient.FullName,
+                    QueueNumber = a.QueueNumber.Value,
+                    AppointmentTime = a.AppointmentDate.TimeOfDay
+                }).ToList();
+
+            return response;
+        }
     }
-}
+    }

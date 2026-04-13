@@ -27,7 +27,7 @@ namespace MediConnect.Application.Services
             if (department == null) throw new KeyNotFoundException("Không tìm thấy Khoa này trong hệ thống!");
             var existingDoctors = await _doctorRepository.FindAsync(d => d.DoctoId == request.DoctorId);
             if (existingDoctors.Any()) throw new InvalidOperationException($"Mã bác sĩ '{request.DoctorId}' đã tồn tại. Vui lòng nhập mã khác!");
-            var newDoctor = new Doctor(request.DoctorId, request.FullName, request.Specialty, request.DepartmentId);
+            var newDoctor = new Doctor(request.FullName,request.DoctorId, request.Specialty, request.DepartmentId);
             await _doctorRepository.AddAsync(newDoctor);
             await _unitOfWork.SaveChangesAsync();
 

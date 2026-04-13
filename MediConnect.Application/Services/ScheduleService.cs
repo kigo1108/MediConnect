@@ -54,8 +54,12 @@ namespace MediConnect.Application.Services
         {
             var schedules = await _scheduleRepository.FindAsync(
                 s=> s.DoctorId == doctorId &&s.ScheduleDate == date.Date,
-                s=> s.DoctorId);
+                s=> s.Doctor);
 
+            if (!schedules.Any())
+            {
+                throw new KeyNotFoundException("Không tìm thấy lịch làm việc nào cho bác sĩ này vào ngày đã chọn !");
+            }
             return schedules
                 .OrderBy(s =>s.StartTime)
                 .Select(s => new ScheduleResponse
