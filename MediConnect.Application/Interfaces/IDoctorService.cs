@@ -8,6 +8,7 @@ namespace MediConnect.Application.Interfaces
     public interface IDoctorService
     {
         Task<List<DoctorResponse>> GetAllDoctorsAsync();
-        Task<Guid> CreateDoctorAsync(CreateDoctorRequest request);
+        //Task<Guid> CreateDoctorAsync(AssignRoleRequest request);
+        Task<MedicalResponse> CompleteExaminationAsync(Guid DoctorID, CreateMedicalRecordRequest request);
     }
 }

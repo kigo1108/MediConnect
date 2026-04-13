@@ -138,20 +138,14 @@ namespace MediConnect.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("char(36)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<Guid>("DepartmentId")
-                        .HasColumnType("char(36)");
-
                     b.Property<string>("Diagnosis")
                         .HasColumnType("longtext");
-
-                    b.Property<Guid>("DoctorId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid>("PatientId")
-                        .HasColumnType("char(36)");
 
                     b.Property<string>("Prescription")
                         .HasColumnType("longtext");
@@ -159,7 +153,12 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("Symptoms")
+                        .HasColumnType("longtext");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
 
                     b.ToTable("MedicalRecords");
                 });
@@ -266,6 +265,17 @@ namespace MediConnect.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
+                {
+                    b.HasOne("MediConnect.Domain.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
                 });
 #pragma warning restore 612, 618
         }

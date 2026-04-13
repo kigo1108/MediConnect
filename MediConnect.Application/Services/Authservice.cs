@@ -17,22 +17,24 @@ namespace MediConnect.Application.Services
     {
         private readonly IConfiguration _config;
         private readonly IGenericRepository<User> _userRepository;
+        private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<Patient> _patientRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         // TIÊM DATABASE VÀO ĐÂY
-        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IGenericRepository<Patient> patientRepository, IUnitOfWork unitOfWork)
+        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IGenericRepository<Patient> patientRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository)
         {
             _config = config;
             _userRepository = userRepository;
+            _doctorRepository = doctorRepository;
             _patientRepository = patientRepository;
             _unitOfWork = unitOfWork;
         }
         public async Task<string> Login(string username, string password)
         {
-            var allUser= await _userRepository.GetAllAsync();
-            var user= allUser.FirstOrDefault(u=> u.UserName==username);
-            if (user==null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
+            var allUser = await _userRepository.GetAllAsync();
+            var user = allUser.FirstOrDefault(u => u.UserName == username);
+            if (user == null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
 
             //so sánh 2 mật khẩu
             bool isPasswordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
@@ -43,18 +45,18 @@ namespace MediConnect.Application.Services
             {
                 throw new UnauthorizedAccessException("Sai tài khoản hoặc mật khẩu.");
             }
-            return GenerateJwtToken(user.Id,user.UserName, user.Roles);
+            return GenerateJwtToken(user.Id, user.UserName, user.Roles);
         }
 
         public async Task<string> RegisterAsync(RegisterRequest request)
         {
-            var alluser= await _userRepository.GetAllAsync();
-            if(alluser.Any(u=>u.UserName ==request.Username)) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+            var alluser = await _userRepository.GetAllAsync();
+            if (alluser.Any(u => u.UserName == request.Username)) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
 
             // 2. Băm mật khẩu (Hash Password) bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
             // 3. Tạo Entity User mới với role mặc định là User
-            var newUser = new User(request.Username ,request.FullName , passwordHash, AppRoles.Patient);
+            var newUser = new User(request.Username, request.FullName, passwordHash, AppRoles.Patient);
             // 4. tự động tạo 1 patient có chung id với user vừa tạo
             var newPatient = new Patient(newUser.Id, request.FullName);
 
@@ -69,7 +71,7 @@ namespace MediConnect.Application.Services
         private string GenerateJwtToken(Guid Id, string username, string role)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
-            var key =new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]));
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["SecretKey"]));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
 
@@ -93,12 +95,34 @@ namespace MediConnect.Application.Services
                 SigningCredentials = creds
             };
             var tokenHandler = new JwtSecurityTokenHandler();
-            var token=tokenHandler.CreateToken(tokenDescriptor);
+            var token = tokenHandler.CreateToken(tokenDescriptor);
 
             return tokenHandler.WriteToken(token);
 
         }
+        public async Task<bool> AssignRoleAndProfileAsync(AssignRoleRequest request)
+        {
+            var user = await _userRepository.GetByIdAsync(request.UserId);
+            if (user == null) throw new KeyNotFoundException("Không tìm thấy người dùng trong hệ thống!");
 
+            user.AssignRole(request.NewRole);
+            await _userRepository.UpdateAsync(user);
+            if (request.NewRole == AppRoles.Doctor )
+            {
+                if (request.DoctorProfile == null) throw new ArgumentException("Cần cung cấp thông tin hồ sơ bác sĩ khi gán role Doctor!");
+                var existingDoctor = await _doctorRepository.GetByIdAsync(request.UserId);
+                if (existingDoctor != null)
+                {
+                    throw new InvalidOperationException("Tài khoản này đã có hồ sơ Bác sĩ từ trước!");
+                }
+                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName, request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty, request.DoctorProfile.DepartmentId);
+
+                await _doctorRepository.AddAsync(newDoctor);
+            }
+            var result = await _unitOfWork.SaveChangesAsync();
+
+            return true;
+        }
 
     }
 }

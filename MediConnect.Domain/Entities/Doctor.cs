@@ -14,13 +14,14 @@ namespace MediConnect.Domain.Entities
         public Guid DepartmentId { get; private set; }
         public virtual Department Department { get; set; }
         private Doctor() { }
-        public Doctor(string name,string doctorId, string specialty, Guid departmentId) 
+        public Doctor(Guid id, string name,string doctorId, string specialty, Guid departmentId) 
         {
-            Id = Guid.NewGuid();
+            
             if (string.IsNullOrEmpty(doctorId)) throw new ArgumentException("doctor code không được để trống");
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("Tên bác sĩ không được để trống");
             if (string.IsNullOrEmpty(specialty)) throw new ArgumentException("Tên chuyên khoa không được để trống");
             if (departmentId == Guid.Empty) throw new ArgumentException("DepartmentId không hợp lệ.");
+            Id = id;
             FullName = name;
             DoctoId = doctorId;
             Specialty = specialty;

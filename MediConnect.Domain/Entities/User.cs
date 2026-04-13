@@ -34,5 +34,9 @@ namespace MediConnect.Domain.Entities
             Roles = roles;
             CreatedAt = DateTime.UtcNow;
         }
+        public void AssignRole (string roles)
+        {
+            Roles = roles;
+        }
     }
 }

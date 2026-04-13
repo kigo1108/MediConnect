@@ -34,13 +34,13 @@ namespace MediConnect.Domain.Entities
         }
         public void CheckIn(int queueNumber)
         {
-            if (Status != AppointmentStatus.Scheduled) throw new InvalidOperationException("bạn chưa đặt lịch khám trước");
+            if (Status != AppointmentStatus.Scheduled) throw new InvalidOperationException("lịch khám này chưa đặt lịch trước");
             QueueNumber = queueNumber;
             Status = AppointmentStatus.CheckedIn;
         }
         public void StartConsultation()
         {
-            if (Status != AppointmentStatus.CheckedIn) throw new InvalidOperationException("bạn chưa check in");
+            if (Status != AppointmentStatus.CheckedIn) throw new InvalidOperationException("lịch khám này chưa được check in");
             Status = AppointmentStatus.InProgress;
         }
         public void Cancel()
@@ -53,6 +53,11 @@ namespace MediConnect.Domain.Entities
             {
                 throw new InvalidOperationException("bạn không thể hủy cuộc hẹn đang được tiến hành");
             }
+        }
+        public void Complete()
+        {
+            if (Status != AppointmentStatus.InProgress) throw new InvalidOperationException("lịch khám này chưa được bắt đầu");
+            Status = AppointmentStatus.Completed;
         }
     }
 }

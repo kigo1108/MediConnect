@@ -8,29 +8,28 @@ namespace MediConnect.Domain.Entities
     public class MedicalRecord
     {
         public Guid Id { get; private set; }
-        public Guid PatientId {  get; private set; }
-        public Guid DoctorId { get; private set; }
-        public Guid DepartmentId { get; private set; }
+        public Guid AppointmentId { get; private set; }
+        public string? Symptoms { get; private set; }
         public string? Diagnosis { get; private set; }
         public string? Prescription {  get; private set; }
         public DateTime CreatedAt { get; private set; }
         public RecordStatus Status { get; private set; }
 
+        public virtual Appointment Appointment { get; private set; }
         private MedicalRecord() { }
 
-        public MedicalRecord(Guid patientId, Guid doctorId, Guid departmentId,string diagnosis)
+        public MedicalRecord(Guid appointmentId, string? symptoms, string? diagnosis, string? prescription)
         {
-            if (patientId == Guid.Empty) throw new ArgumentException("PatientId không hợp lệ.");
-            if (doctorId == Guid.Empty) throw new ArgumentException("DoctorId không hợp lệ.");
-            if (departmentId == Guid.Empty) throw new ArgumentException("DepartmentId không hợp lệ.");
+            if (appointmentId == Guid.Empty) throw new ArgumentException("PatientId không hợp lệ.");
             Id =Guid.NewGuid();
-            PatientId=patientId;
-            DoctorId=doctorId;
-            DepartmentId=departmentId;
+            Symptoms = symptoms;
+            AppointmentId = appointmentId;
+            Prescription = prescription;
             Diagnosis=diagnosis;
             CreatedAt = DateTime.UtcNow;
             Status = RecordStatus.Draft;
         }
+
 
         public void UpdateDiagnosis(string? diagnosis, string? prescription)
         {

@@ -44,10 +44,11 @@ namespace MediConnect.Infrastructure.Repositories
             return await _appdbContext.Set<T>().ToListAsync();
         }
 
-        public void UpdateAsync(T entity)
+        public Task UpdateAsync(T entity)
         {
             _appdbContext.Set<T>().Update(entity);
             _appdbContext.SaveChanges();
+            return Task.CompletedTask;
         }
         public async Task<IEnumerable<T>> FindAsync(
             Expression<Func<T, bool>> predicate,

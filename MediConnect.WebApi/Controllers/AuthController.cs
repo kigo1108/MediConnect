@@ -1,5 +1,7 @@
 ﻿using MediConnect.Application.DTOs;
 using MediConnect.Application.Interfaces;
+using MediConnect.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers
@@ -40,6 +42,17 @@ namespace MediConnect.WebApi.Controllers
                 Message = "Đăng nhập thành công",
                 Token = token
             });
+        }
+
+        //<summary>
+        /// Cấp Role cho người dùng (Chỉ Admin)
+        ///</summary>
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPost("assign_role")]
+        public async Task<IActionResult> AssignRole([FromBody] AssignRoleRequest request)
+        {
+            await _authService.AssignRoleAndProfileAsync(request);
+            return Ok(new { Success = true, Message = "Cấp quyền thành công!" });
         }
     }
 }
