@@ -85,6 +85,29 @@ namespace MediConnect.WebApi.Controllers
 
 
         }
-        
+
+
+        ///<summary>
+        /// Lấy Lịch sử khám của bệnh nhân
+        ///</summary>
+        [HttpGet("Get_History")]
+        public async Task<IActionResult> GetHistory()
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+            Guid currentPatientId = Guid.Parse(userIdString);
+            var history = await _appointmentService.GetPatientMedicalHistoryAsync(currentPatientId);
+            if (!history.Any()) throw new ArgumentException("bạn chưa có lịch sử khám nào trong hệ thống");
+            return Ok(new
+            {
+                Success = true,
+                Message = "Lấy lịch sử khám thành công",
+                Data = history
+            });
+
+        }
     }
 }

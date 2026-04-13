@@ -191,5 +191,27 @@ namespace MediConnect.Application.Services
 
             return response;
         }
+
+        public async Task<List<MedicalHistoryResponse>> GetPatientMedicalHistoryAsync(Guid patientId)
+        {
+            var historys= await _appointmentRepository.FindAsync(
+                t => t.PatientId == patientId && t.Status == AppointmentStatus.Completed, // Chỉ lấy những lịch hẹn đã cxong
+                t => t.Department,
+                t => t.Doctor,
+                t => t.MedicalRecord
+                );
+            return historys
+                .OrderByDescending(t => t.AppointmentDate)
+                .Select(h => new MedicalHistoryResponse
+                {
+                    AppointmentId = h.Id,
+                    AppointmentDate = h.AppointmentDate,
+                    DepartmentName = h.Department.Name,
+                    DoctorName = h.Doctor != null ? h.Doctor.FullName : "chưa xắp xếp",
+                    Symptoms = h.MedicalRecord != null ? h.MedicalRecord.Symptoms : "N/A",
+                    Diagnosis = h.MedicalRecord != null ? h.MedicalRecord.Diagnosis : "N/A",
+                    Prescription = h.MedicalRecord != null ? h.MedicalRecord.Prescription : "N/A"
+                }).ToList();
+        }
     }
     }

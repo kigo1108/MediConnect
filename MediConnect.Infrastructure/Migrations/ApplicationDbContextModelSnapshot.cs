@@ -158,7 +158,8 @@ namespace MediConnect.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppointmentId");
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
 
                     b.ToTable("MedicalRecords");
                 });
@@ -270,12 +271,18 @@ namespace MediConnect.Infrastructure.Migrations
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
                 {
                     b.HasOne("MediConnect.Domain.Entities.Appointment", "Appointment")
-                        .WithMany()
-                        .HasForeignKey("AppointmentId")
+                        .WithOne("MedicalRecord")
+                        .HasForeignKey("MediConnect.Domain.Entities.MedicalRecord", "AppointmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Appointment");
+                });
+
+            modelBuilder.Entity("MediConnect.Domain.Entities.Appointment", b =>
+                {
+                    b.Navigation("MedicalRecord")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

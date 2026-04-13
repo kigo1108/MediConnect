@@ -11,5 +11,6 @@ namespace MediConnect.Application.Interfaces
         Task<int> CheckInPatientAsync(Guid appointmentId, Guid currentPatientId);
         Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request);
         Task<List<WaitingPatientResponse>> GetWaitingPatientsForDoctorAsync(Guid doctorId);
+        Task<List<MedicalHistoryResponse>> GetPatientMedicalHistoryAsync(Guid patientId);
     }
 }
