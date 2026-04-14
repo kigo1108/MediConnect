@@ -3,4 +3,5 @@
   <Project Path="MediConnect.Domain/MediConnect.Domain.csproj" />
   <Project Path="MediConnect.Infrastructure/MediConnect.Infrastructure.csproj" />
   <Project Path="MediConnect.WebApi/MediConnect.WebApi.csproj" />
+  <Project Path="Test/MediConnect.Application.Test.csproj" Id="1685e12c-9f65-4a44-a6c9-49c39e8577d7" />
 </Solution>

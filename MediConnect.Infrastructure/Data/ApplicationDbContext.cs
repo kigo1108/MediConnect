@@ -22,5 +22,12 @@ namespace MediConnect.Infrastructure.Data
             get; set;
 
         }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder); 
+
+            //Global Query Filter cho Soft Delete
+            modelBuilder.Entity<Department>().HasQueryFilter(d => !d.IsDeleted);
+        }
     }
 }

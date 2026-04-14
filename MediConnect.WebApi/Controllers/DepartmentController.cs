@@ -53,5 +53,23 @@ namespace MediConnect.WebApi.Controllers
                 return BadRequest(new { Success = false, Message = "Cập nhật Khoa thất bại!" });
             }
         }
+
+
+        /// <summary>
+        /// Xóa Khoa (Soft Delete - Chỉ Admin)
+        /// </summary>
+        [HttpDelete("Delete_Department/{id}")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> DeleteDepartment(Guid id)
+        {
+            var result = await _departmentService.DeleteDepartmentAsync(id);
+            if (!result) throw new Exception("Xóa khoa thất bại");
+
+            return Ok(new
+            {
+                Success = true,
+                Message = "Đã xóa Khoa thành công khỏi hệ thống!"
+            });
+        }
     }
 }

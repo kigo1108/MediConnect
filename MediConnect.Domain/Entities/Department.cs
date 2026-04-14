@@ -10,6 +10,7 @@ namespace MediConnect.Domain.Entities
         public Guid Id { get;private set; }
         public string Name { get; private set; }
         public string Description { get; private set; }
+        public bool IsDeleted { get; private set; } = false;
         private Department() { }
         public Department(String name, string description)
         {
@@ -23,6 +24,10 @@ namespace MediConnect.Domain.Entities
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("Tên Khoa không được để trống");
             Name = name;
             Description = description;
+        }
+        public void SoftDelete()
+        {
+            IsDeleted = true;
         }
 
     }

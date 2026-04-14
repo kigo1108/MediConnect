@@ -69,6 +69,28 @@ namespace MediConnect.Application.Services
             return true;
 
         }
+
+        // 4. Xóa khoa (Soft Delete)
+        public async Task<bool> DeleteDepartmentAsync(Guid id)
+        {
+            // 1. Tìm khoa cần xóa
+            var department = await _departmentRepository.GetByIdAsync(id);
+            if (department == null)
+            {
+                throw new KeyNotFoundException("Không tìm thấy Khoa này trong hệ thống!");
+            }
+
+            // (Tùy chọn nâng cao): Bạn có thể kiểm tra xem Khoa này có Bác sĩ nào không,
+            // Nếu có Bác sĩ đang hoạt động thì cấm xóa!
+
+            // 2. Chuyển trạng thái sang "Đã xóa"
+            department.SoftDelete();
+
+            // 3. Lưu lại thay đổi (Tuyệt đối không dùng lệnh _repository.Remove ở đây)
+            await _unitOfWork.SaveChangesAsync();
+
+            return true;
+        }
     }
     
 }

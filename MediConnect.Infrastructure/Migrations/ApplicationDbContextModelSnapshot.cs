@@ -67,6 +67,9 @@ namespace MediConnect.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -145,6 +148,9 @@ namespace MediConnect.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Diagnosis")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DoctorName")
                         .HasColumnType("longtext");
 
                     b.Property<string>("Prescription")
