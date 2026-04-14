@@ -38,9 +38,17 @@ namespace MediConnect.Application.Services
             {
                 throw new KeyNotFoundException("Không tìm thấy cuộc hẹn này trong hệ thống!");
             }
+            if (!appointment.DoctorId.HasValue || appointment.Doctor == null)
+            {
+                throw new InvalidOperationException("Lịch hẹn này chưa được xếp bác sĩ.");
+            }
             if (appointment.DoctorId != DoctorID)
             {
                 throw new InvalidOperationException("Bạn không có quyền ghi bệnh án này");
+            }
+            if (appointment.Patient == null)
+            {
+                throw new InvalidOperationException("Không tìm thấy thông tin bệnh nhân của lịch hẹn.");
             }
             appointment.StartConsultation();
             var medicalRecord = new MedicalRecord(request.AppointmentId, appointment.Doctor.FullName, request.Symptoms, request.Diagnosis, request.Prescription);

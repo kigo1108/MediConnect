@@ -19,21 +19,29 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<User> _userRepository;
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<Patient> _patientRepository;
+        private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         // TIÊM DATABASE VÀO ĐÂY
-        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IGenericRepository<Patient> patientRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository)
+        public Authservice(
+            IConfiguration config,
+            IGenericRepository<User> userRepository,
+            IGenericRepository<Patient> patientRepository,
+            IUnitOfWork unitOfWork,
+            IGenericRepository<Doctor> doctorRepository,
+            IGenericRepository<Department> departmentRepository)
         {
             _config = config;
             _userRepository = userRepository;
             _doctorRepository = doctorRepository;
             _patientRepository = patientRepository;
+            _departmentRepository = departmentRepository;
             _unitOfWork = unitOfWork;
         }
         public async Task<string> Login(string username, string password)
         {
-            var allUser = await _userRepository.GetAllAsync();
-            var user = allUser.FirstOrDefault(u => u.UserName == username);
+            var users = await _userRepository.FindAsync(u => u.UserName == username);
+            var user = users.FirstOrDefault();
             if (user == null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
 
             //so sánh 2 mật khẩu
@@ -50,8 +58,8 @@ namespace MediConnect.Application.Services
 
         public async Task<string> RegisterAsync(RegisterRequest request)
         {
-            var alluser = await _userRepository.GetAllAsync();
-            if (alluser.Any(u => u.UserName == request.Username)) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+            var existingUsers = await _userRepository.FindAsync(u => u.UserName == request.Username);
+            if (existingUsers.Any()) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
 
             // 2. Băm mật khẩu (Hash Password) bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
@@ -105,8 +113,6 @@ namespace MediConnect.Application.Services
             var user = await _userRepository.GetByIdAsync(request.UserId);
             if (user == null) throw new KeyNotFoundException("Không tìm thấy người dùng trong hệ thống!");
 
-            user.AssignRole(request.NewRole);
-            await _userRepository.UpdateAsync(user);
             if (request.NewRole == AppRoles.Doctor )
             {
                 if (request.DoctorProfile == null) throw new ArgumentException("Cần cung cấp thông tin hồ sơ bác sĩ khi gán role Doctor!");
@@ -115,11 +121,29 @@ namespace MediConnect.Application.Services
                 {
                     throw new InvalidOperationException("Tài khoản này đã có hồ sơ Bác sĩ từ trước!");
                 }
-                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName, request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty, request.DoctorProfile.DepartmentId);
 
+                var department = await _departmentRepository.GetByIdAsync(request.DoctorProfile.DepartmentId);
+                if (department == null)
+                {
+                    throw new KeyNotFoundException("Không tìm thấy khoa được chỉ định cho bác sĩ!");
+                }
+            }
+
+            user.AssignRole(request.NewRole);
+            await _userRepository.UpdateAsync(user);
+
+            if (request.NewRole == AppRoles.Doctor && request.DoctorProfile != null)
+            {
+                var newDoctor = new Doctor(
+                    request.UserId,
+                    request.DoctorProfile.FullName,
+                    request.DoctorProfile.DoctorCode,
+                    request.DoctorProfile.Specialty,
+                    request.DoctorProfile.DepartmentId);
                 await _doctorRepository.AddAsync(newDoctor);
             }
-            var result = await _unitOfWork.SaveChangesAsync();
+
+            await _unitOfWork.SaveChangesAsync();
 
             return true;
         }

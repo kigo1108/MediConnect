@@ -9,7 +9,7 @@ namespace MediConnect.Application.Interfaces
     {
          Task<T?> GetByIdAsync(Guid id);
          Task<IEnumerable<T>> GetAllAsync();
-         Task DeleteAsync(Guid id);
+         Task<bool> DeleteAsync(Guid id);
          Task AddAsync(T entity); 
          Task UpdateAsync(T entity);
         Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate,
