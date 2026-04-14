@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
+using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
 using System;

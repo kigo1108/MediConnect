@@ -1,4 +1,4 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.Interfaces;
 using MediConnect.Application.Services;
 using MediConnect.Domain.Constants;
@@ -10,6 +10,8 @@ using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
+    [ApiController]
+    [Route("api/[controller]")]
     public class DoctorController : ControllerBase  
     {
         private readonly IDoctorService _doctorService;
@@ -36,12 +38,26 @@ namespace MediConnect.WebApi.Controllers
                 Data = doctors
             });
         }
+        ///<summary>
+        ///Sửa thông tin bác sĩ
+        ///</summary>
 
-
+        [HttpPut("Update_Doctor")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> UpdateDoctor(UpdateDoctorRequest request)
+        {
+            var result = await _doctorService.UpdateDoctorAsync(request);
+            if (!result) throw new Exception("Cập nhật thông tin bác sĩ thất bại");
+            return Ok(new
+            {
+                Success = true,
+                Message = "Cập nhật thông tin bác sĩ thành công"
+            });
+        }
         /// <summary>
         /// Dành cho Bác sĩ: Xem danh sách bệnh nhân đang chờ khám hôm nay
         /// </summary>
-        [HttpGet("waiting-patients")]
+        [HttpGet("waiting_patients")]
         [Authorize(Roles = AppRoles.Doctor)]
         public async Task<IActionResult> GetWaitingPatients()
         {
@@ -61,9 +77,9 @@ namespace MediConnect.WebApi.Controllers
         }
 
         /// <summary>
-        /// Dành cho Bác sĩ: Hoàn thành bệnh án sau khi khám xong, đồng thời khóa bệnh án để không thể sửa đổi
+        /// Dành cho Bác sĩ: Tạo bệnh án sau khi khám xong
         /// </summary>
-        [HttpPost("Complete_Medical_Record")]
+        [HttpPost("Create_Medical_Record")]
         [Authorize(Roles = AppRoles.Doctor)]
 
         public async Task<IActionResult> CompleteMedicalRecord( CreateMedicalRecordRequest request)
@@ -90,5 +106,51 @@ namespace MediConnect.WebApi.Controllers
         //    var doctorId= await _doctorService.CreateDoctorAsync(request);
         //    return Ok(new { Success = true, Message = "Thêm Bác sĩ thành công!", DoctorId = doctorId });
         //}
-    }
+        /// <summary>
+        /// Dành cho Bác sĩ: Khóa bệnh án sau khi đã hoàn thành để không bị sửa đổi nữa
+        /// </summary>
+
+
+
+        ///<summary>
+        ///Cập nhật bệnh án
+        ///</summary>
+        [HttpPut("Update_Medical_Record")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> UpdateMedicalRecord(UpdateMedicalRecord request)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+            Guid doctorId = Guid.Parse(userIdString);
+            var result = await _doctorService.UpdateMedicalRecordAsync(doctorId,request);
+            if (!result) throw new Exception("Cập nhật bệnh án thất bại");
+            return Ok(new
+            {
+                Success = true,
+                Message = "Cập nhật bệnh án thành công"
+            });
+        }
+
+
+
+        [HttpPost("Mark_comple_Medical_Record")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> MarkCompleteMedicalRecord(Guid medicalRecordId)
+        {
+            var result = await _doctorService.MarkMedicalRecordAsync(medicalRecordId);
+            if (!result) throw new Exception("Khóa bệnh án thất bại");
+            return Ok(new
+            {
+                Success = true,
+                Message = "Khóa bệnh án thành công"
+            });
+        }
+
+
+
+
+        }
 }

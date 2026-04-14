@@ -18,6 +18,12 @@ namespace MediConnect.Domain.Entities
             Name = name;
             Description = description;
         }
+        public void Update(string name, string description)
+        {
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("Tên Khoa không được để trống");
+            Name = name;
+            Description = description;
+        }
 
     }
 }

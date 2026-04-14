@@ -2,17 +2,16 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace MediConnect.Application.DTOs
+namespace MediConnect.Application.DTOs.Response
 {
-    public class CreateScheduleRequest
+    public class ScheduleResponse
     {
+        public Guid Id { get; set; }
         public Guid DoctorId { get; set; }
+        public string DoctorName { get; set; } = string.Empty;
         public DateTime ScheduleDate { get; set; }
-
-        // Frontend sẽ gửi lên chuỗi "08:00:00" -> C# sẽ tự động map thành TimeSpan
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
-
-        public int MaxAppointments { get; set; } // VD: 20 người/ca
+        public int MaxAppointments { get; set; }
     }
 }

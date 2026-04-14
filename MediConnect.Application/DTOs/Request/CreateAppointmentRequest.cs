@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace MediConnect.Application.DTOs
+namespace MediConnect.Application.DTOs.Request
 {
     public class CreateAppointmentRequest
     {

@@ -1,4 +1,4 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;

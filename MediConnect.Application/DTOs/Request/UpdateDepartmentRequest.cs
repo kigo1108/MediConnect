@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace MediConnect.Application.DTOs
+namespace MediConnect.Application.DTOs.Request
 {
-    public class DepartmentResponse
+    public class UpdateDepartmentRequest
     {
         public Guid Id { get; set; }
         public string Name { get; set; } = string.Empty;

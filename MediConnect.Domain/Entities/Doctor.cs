@@ -27,5 +27,12 @@ namespace MediConnect.Domain.Entities
             Specialty = specialty;
             DepartmentId = departmentId;
         }
+        public void Update( string specialty, Guid departmentId)
+        {
+            if (string.IsNullOrEmpty(specialty)) throw new ArgumentException("Tên chuyên khoa không được để trống");
+            if (departmentId == Guid.Empty) throw new ArgumentException("DepartmentId không hợp lệ.");
+            Specialty = specialty;
+            DepartmentId = departmentId;
+        }
     }
 }

@@ -9,6 +9,7 @@ namespace MediConnect.Domain.Entities
     {
         public Guid Id { get; private set; }
         public Guid AppointmentId { get; private set; }
+        public string? DoctorName { get; private set; }
         public string? Symptoms { get; private set; }
         public string? Diagnosis { get; private set; }
         public string? Prescription {  get; private set; }
@@ -18,10 +19,12 @@ namespace MediConnect.Domain.Entities
         public virtual Appointment Appointment { get; private set; }
         private MedicalRecord() { }
 
-        public MedicalRecord(Guid appointmentId, string? symptoms, string? diagnosis, string? prescription)
+        public MedicalRecord(Guid appointmentId,string doctorname, string? symptoms, string? diagnosis, string? prescription)
         {
             if (appointmentId == Guid.Empty) throw new ArgumentException("PatientId không hợp lệ.");
+            if (string.IsNullOrEmpty(doctorname)) throw new ArgumentException("Tên bác sĩ không được để trống");
             Id =Guid.NewGuid();
+            DoctorName=doctorname;
             Symptoms = symptoms;
             AppointmentId = appointmentId;
             Prescription = prescription;
@@ -31,12 +34,14 @@ namespace MediConnect.Domain.Entities
         }
 
 
-        public void UpdateDiagnosis(string? diagnosis, string? prescription)
+        public void UpdateDiagnosis(string? doctorName, string? diagnosis, string? prescription)
         {
             if (Status == RecordStatus.Completed)
             {
                 throw new Exception("Không thể sửa bệnh án đã khóa");
             }
+            if (string.IsNullOrEmpty(doctorName)) throw new ArgumentException("Tên bác sĩ không được để trống");
+            DoctorName = doctorName;
             Diagnosis = diagnosis;
             Prescription = prescription;
         }   

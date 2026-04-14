@@ -60,5 +60,16 @@ namespace MediConnect.Domain.Entities
             if (Status != AppointmentStatus.InProgress) throw new InvalidOperationException("lịch khám này chưa được bắt đầu");
             Status = AppointmentStatus.Completed;
         }
+
+        public void Reschedule(DateTime newDate)
+        {
+            if (Status != AppointmentStatus.Scheduled)
+                throw new InvalidOperationException("Chỉ được đổi lịch khi hệ thống đang ở trạng thái 'Đã đặt' (Chưa Check-in)!");
+
+            if (newDate < DateTime.UtcNow)
+                throw new ArgumentException("Không thể đổi lịch sang ngày trong quá khứ!");
+
+            AppointmentDate = newDate;
+        }
     }
 }

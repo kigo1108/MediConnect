@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
+using MediConnect.Application.DTOs.Response;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -10,5 +11,8 @@ namespace MediConnect.Application.Interfaces
         Task<List<DoctorResponse>> GetAllDoctorsAsync();
         //Task<Guid> CreateDoctorAsync(AssignRoleRequest request);
         Task<MedicalResponse> CompleteExaminationAsync(Guid DoctorID, CreateMedicalRecordRequest request);
+        Task<bool> MarkMedicalRecordAsync(Guid medicalRecordId);
+        Task<bool> UpdateDoctorAsync(UpdateDoctorRequest request);
+        Task<bool> UpdateMedicalRecordAsync(Guid doctorId, UpdateMedicalRecord request);
     }
 }

@@ -1,4 +1,4 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -108,6 +108,25 @@ namespace MediConnect.WebApi.Controllers
                 Data = history
             });
 
+        }
+
+        /// <summary>
+        /// Đổi ngày giờ khám (Chỉ Bệnh nhân)
+        /// </summary>
+        [HttpPut("Reschedule")]
+        public async Task<IActionResult> RescheduleAppointment([FromBody] RescheduleRequest request)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
+
+            Guid currentPatientId = Guid.Parse(userIdString);
+            var result = await _appointmentService.RescheduleAppointmentAsync(currentPatientId, request);
+
+            return Ok(new
+            {
+                Success = true,
+                Message = "Đổi lịch khám thành công!"
+            });
         }
     }
 }

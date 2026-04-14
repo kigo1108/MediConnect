@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
+using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
 using System;
@@ -45,6 +46,28 @@ namespace MediConnect.Application.Services
                 Name = d.Name,
                 Description = d.Description,
             }).ToList();
+        }
+
+        public async Task<bool> UpdateDepartmentAsync(UpdateDepartmentRequest request)
+        {
+            //1. tìm khoa cần cập nhật
+            var department = await _departmentRepository.GetByIdAsync(request.Id);
+            if (department == null) 
+            {
+                throw new KeyNotFoundException($"Không tìm thấy khoa với Id: {request.Id}");
+            }
+            //2. Kiểm tra trùng lặp tên khoa
+            var duplicateDepartments = await _departmentRepository.FindAsync(d => d.Name.ToLower() == request.Name.ToLower() && d.Id != request.Id);
+            if (duplicateDepartments.Any())
+            {
+                throw new InvalidOperationException($"Khoa '{request.Name}' đã tồn tại trong hệ thống!");
+            }
+
+            //3. Cập nhật thông tin khoa
+            department.Update(request.Name, request.Description);
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+
         }
     }
     

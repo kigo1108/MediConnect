@@ -1,4 +1,4 @@
-﻿using MediConnect.Application.DTOs;
+﻿using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -34,6 +34,24 @@ namespace MediConnect.WebApi.Controllers
         {
             var departmentId = await _departmentService.CreateDepartmentAsync(request);
             return Ok(new { Success = true, Message = "Thêm Khoa thành công!", DepartmentId = departmentId });
+        }
+
+        /// <summary>
+        /// Chỉnh sửa thông tin Khoa (Chỉ Admin)
+        /// </summary>
+        [HttpPost("Update_Department")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> UpdateDepartment([FromBody] UpdateDepartmentRequest request)
+        {
+            var result = await _departmentService.UpdateDepartmentAsync(request);
+            if (result)
+            {
+                return Ok(new { Success = true, Message = "Cập nhật Khoa thành công!" });
+            }
+            else
+            {
+                return BadRequest(new { Success = false, Message = "Cập nhật Khoa thất bại!" });
+            }
         }
     }
 }

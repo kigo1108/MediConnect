@@ -1,4 +1,4 @@
-﻿namespace MediConnect.Application.DTOs
+﻿namespace MediConnect.Application.DTOs.Response
 {
     public class MedicalResponse
     {
