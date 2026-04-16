@@ -1,41 +1,67 @@
 using MediConnect.WebApi.Extensions;
 using MediConnect.WebApi.Middlewares;
+using Serilog;
+using Serilog.Events;
 
-var builder = WebApplication.CreateBuilder(args);
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
 
-// 1. Đăng ký Controllers
-builder.Services.AddControllers();
-
-// 2. Đăng ký các Layer (Não bộ & Tay chân)
-builder.Services.AddApplicationServices();
-builder.Services.AddInfrastructureServices(builder.Configuration);
-
-// 3. Đăng ký Swagger & JWT (Từ các file Extensions của bạn)
-builder.Services.AddSwaggerDocumentation();
-builder.Services.AddJwtAuthentication(builder.Configuration);
-
-var app = builder.Build();
-
-// ==========================================
-// THIẾT LẬP ĐƯỜNG ỐNG REQUEST (MIDDLEWARES)
-// ==========================================
-
-// 1. Phễu bắt lỗi phải nằm cao nhất
-app.UseMiddleware<ExceptionMiddleware>();
-
-// 2. Bật giao diện Swagger test API
-if (app.Environment.IsDevelopment())
+try
 {
-    app.UseSwaggerDocumentation();
+    Log.Information("Bắt đầu khởi động Mediconnect");
+
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
+
+    // 1. Đăng ký Controllers
+    builder.Services.AddControllers();
+
+    // 2. Đăng ký các Layer (Não bộ & Tay chân)
+    builder.Services.AddApplicationServices();
+    builder.Services.AddInfrastructureServices(builder.Configuration);
+
+    // 3. Đăng ký Swagger & JWT (Từ các file Extensions của bạn)
+    builder.Services.AddSwaggerDocumentation();
+    builder.Services.AddJwtAuthentication(builder.Configuration);
+
+    var app = builder.Build();
+
+    // ==========================================
+    // THIẾT LẬP ĐƯỜNG ỐNG REQUEST (MIDDLEWARES)
+    // ==========================================
+
+    // 1. Phễu bắt lỗi phải nằm cao nhất
+    app.UseMiddleware<ExceptionMiddleware>();
+
+    // 2. Bật giao diện Swagger test API
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwaggerDocumentation();
+    }
+
+    app.UseHttpsRedirection();
+
+    // 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    // 4. Đích đến
+    app.MapControllers();
+
+    app.Run();
 }
-
-app.UseHttpsRedirection();
-
-// 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
-app.UseAuthentication();
-app.UseAuthorization();
-
-// 4. Đích đến
-app.MapControllers();
-
-app.Run();
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Máy chủ API bị sập trong quá trình khởi động!");
+}
+finally
+{
+    Log.Information("Shutting down...");
+    Log.CloseAndFlush();
+}

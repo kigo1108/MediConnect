@@ -175,6 +175,7 @@ namespace MediConnect.Application.Services
 
                 await _appointmentRepository.AddAsync(appointment);
                 await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.CommitTransactionAsync();
                 return appointment.Id;
             }
             catch (Exception) 
@@ -235,7 +236,7 @@ namespace MediConnect.Application.Services
                     DoctorName = h.Doctor != null ? h.Doctor.FullName : "chưa xắp xếp",
                     Symptoms = h.MedicalRecord != null ? h.MedicalRecord.Symptoms : "N/A",
                     Diagnosis = h.MedicalRecord != null ? h.MedicalRecord.Diagnosis : "N/A",
-                    Prescription = h.MedicalRecord != null ? h.MedicalRecord.Prescription : "N/A"
+                    //Prescription = h.MedicalRecord != null ? h.MedicalRecord.Prescription : "N/A"
                 }).ToList();
         }
 

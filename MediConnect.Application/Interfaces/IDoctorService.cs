@@ -14,5 +14,6 @@ namespace MediConnect.Application.Interfaces
         Task<bool> MarkMedicalRecordAsync(Guid medicalRecordId);
         Task<bool> UpdateDoctorAsync(UpdateDoctorRequest request);
         Task<bool> UpdateMedicalRecordAsync(Guid doctorId, UpdateMedicalRecord request);
+        Task<bool> CreateMedicine(CreateMedines request);
     }
 }

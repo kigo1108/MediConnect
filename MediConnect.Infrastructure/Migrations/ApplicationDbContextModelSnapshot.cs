@@ -153,9 +153,6 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Property<string>("DoctorName")
                         .HasColumnType("longtext");
 
-                    b.Property<string>("Prescription")
-                        .HasColumnType("longtext");
-
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -168,6 +165,62 @@ namespace MediConnect.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("MedicalRecords");
+                });
+
+            modelBuilder.Entity("MediConnect.Domain.Entities.Medicine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("StockQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Medicines");
+                });
+
+            modelBuilder.Entity("MediConnect.Domain.Entities.PrescriptionDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("MedicalRecordId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("MedicineId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.HasIndex("MedicineId");
+
+                    b.ToTable("PrescriptionDetails");
                 });
 
             modelBuilder.Entity("MediConnect.Domain.Entities.User", b =>
@@ -285,10 +338,34 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Navigation("Appointment");
                 });
 
+            modelBuilder.Entity("MediConnect.Domain.Entities.PrescriptionDetail", b =>
+                {
+                    b.HasOne("MediConnect.Domain.Entities.MedicalRecord", "MedicalRecord")
+                        .WithMany("PrescriptionDetails")
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MediConnect.Domain.Entities.Medicine", "Medicine")
+                        .WithMany()
+                        .HasForeignKey("MedicineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("Medicine");
+                });
+
             modelBuilder.Entity("MediConnect.Domain.Entities.Appointment", b =>
                 {
                     b.Navigation("MedicalRecord")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
+                {
+                    b.Navigation("PrescriptionDetails");
                 });
 #pragma warning restore 612, 618
         }

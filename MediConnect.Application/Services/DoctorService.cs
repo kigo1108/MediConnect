@@ -15,15 +15,21 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IGenericRepository<Appointment> _appointmentRepository;
         private readonly IGenericRepository<MedicalRecord> _medicalRecordRepository;
+        private readonly IGenericRepository<Medicine> _medicineRepository;
+        private readonly IGenericRepository<PrescriptionDetail> _prescriptionDetailRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository)
+        public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository,IUnitOfWork unitOfWork, 
+            IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository, 
+            IGenericRepository<Medicine> medicineRepository, IGenericRepository<PrescriptionDetail> predtailRepository)
         {
             _doctorRepository = doctorRepository;
             _departmentRepository = departmentRepository;
             _unitOfWork = unitOfWork;
             _appointmentRepository = appointmentRepository;
             _medicalRecordRepository = medicalRecordRepository;
+            _medicineRepository = medicineRepository;
+            _prescriptionDetailRepository = predtailRepository;
         }
 
         public async Task<MedicalResponse> CompleteExaminationAsync(Guid DoctorID, CreateMedicalRecordRequest request)
@@ -43,8 +49,44 @@ namespace MediConnect.Application.Services
                 throw new InvalidOperationException("Bạn không có quyền ghi bệnh án này");
             }
             appointment.StartConsultation();
-            var medicalRecord = new MedicalRecord(request.AppointmentId, appointment.Doctor.FullName, request.Symptoms, request.Diagnosis, request.Prescription);
+            var medicalRecord = new MedicalRecord(
+                    request.AppointmentId,
+                    appointment.Doctor.FullName,
+                    request.Symptoms,
+                    request.Diagnosis
+                );
             await _medicalRecordRepository.AddAsync(medicalRecord);
+            // 2. KÊ ĐƠN THUỐC VÀ TRỪ KHO
+            decimal totalPrescriptionPrice = 0; // Biến tính tổng tiền thuốc
+
+            if (request.Medicines != null && request.Medicines.Any())
+            {
+                foreach (var item in request.Medicines)
+                {
+                    // 2.1. Lấy thuốc từ database lên kiểm tra
+                    var medicine = await _medicineRepository.GetByIdAsync(item.MedicineId);
+                    if (medicine == null)
+                        throw new KeyNotFoundException($"Không tìm thấy thuốc có ID: {item.MedicineId}");
+
+                    // 2.2. Trừ kho (Nếu hết thuốc, hàm này sẽ văng lỗi InvalidOperationException)
+                    medicine.DecreaseStock(item.Quantity);
+                    await _medicineRepository.UpdateAsync(medicine); // Đánh dấu đã trừ kho
+
+                    // 2.3. Tạo Chi tiết Đơn thuốc
+                    var detail = new PrescriptionDetail(
+                        medicalRecord.Id, // Link tới bệnh án vừa tạo
+                        medicine.Id,      // Link tới thuốc
+                        item.Quantity,
+                        item.Instructions,
+                        medicine.UnitPrice
+                    );
+
+                    await _prescriptionDetailRepository.AddAsync(detail);
+
+                    // 2.4. Cộng dồn tiền thuốc (Để sau này ra Bill)
+                    totalPrescriptionPrice += detail.TotalPrice;
+                }
+            }
             appointment.Complete();
             await _unitOfWork.SaveChangesAsync();
             return new MedicalResponse
@@ -63,7 +105,6 @@ namespace MediConnect.Application.Services
 
                 Diagnosis = medicalRecord.Diagnosis,
 
-                Prescription = medicalRecord.Prescription,
 
                 RecordStatus = medicalRecord.Status
 
@@ -71,20 +112,6 @@ namespace MediConnect.Application.Services
 
         }
 
-
-
-        //public async Task<Guid> CreateDoctorAsync(AssignRoleRequest request)
-        //{
-        //    var department = await _departmentRepository.GetByIdAsync(request.DepartmentId);
-        //    if (department == null) throw new KeyNotFoundException("Không tìm thấy Khoa này trong hệ thống!");
-        //    var existingDoctors = await _doctorRepository.FindAsync(d => d.DoctoId == request.DoctorId);
-        //    if (existingDoctors.Any()) throw new InvalidOperationException($"Mã bác sĩ '{request.DoctorId}' đã tồn tại. Vui lòng nhập mã khác!");
-        //    var newDoctor = new Doctor(request.FullName,request.DoctorId, request.Specialty, request.DepartmentId);
-        //    await _doctorRepository.AddAsync(newDoctor);
-        //    await _unitOfWork.SaveChangesAsync();
-
-        //    return newDoctor.Id;
-        //}
 
         public async Task<List<DoctorResponse>> GetAllDoctorsAsync()
         {
@@ -129,6 +156,24 @@ namespace MediConnect.Application.Services
             var doctor = await _doctorRepository.GetByIdAsync(doctorId);
             if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
             medicalRecord.UpdateDiagnosis(doctor.FullName, request.Diagnosis, request.Prescription);
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> CreateMedicine(CreateMedines request)
+        {
+            // 1. Await để lấy danh sách thuốc thỏa mãn điều kiện
+            var medicines = await _medicineRepository.FindAsync(m =>
+                m.Name.ToLower() == request.name.ToLower());
+
+            // 2. Lấy thuốc đầu tiên từ danh sách (Nếu không có thì trả về null)
+            var existingMedicine = medicines.FirstOrDefault();
+            if (existingMedicine != null)
+            {
+                throw new InvalidOperationException("Đã tồn tại thuốc này trong hệ thống!");
+            }
+            var medicine = new Medicine(request.name, request.unitPrice, request.stockQuantity, request.unit);
+            await _medicineRepository.AddAsync(medicine);
             await _unitOfWork.SaveChangesAsync();
             return true;
         }

@@ -12,7 +12,7 @@ namespace MediConnect.WebApi.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class DoctorController : ControllerBase  
+    public class DoctorController : ControllerBase
     {
         private readonly IDoctorService _doctorService;
         private readonly IAppointmentService _appointmentService;
@@ -25,11 +25,11 @@ namespace MediConnect.WebApi.Controllers
         ///<summary>
         ///xem danh sách tất cả bác sĩ
         ///</summary>
-        
+
         [HttpGet("GetAllDoctors")]
         public async Task<IActionResult> GetAllDoctors()
         {
-            var doctors= await _doctorService.GetAllDoctorsAsync();
+            var doctors = await _doctorService.GetAllDoctorsAsync();
             if (doctors == null) throw new ArgumentException("không có bác sĩ nào trong hệ thống");
             return Ok(new
             {
@@ -82,7 +82,7 @@ namespace MediConnect.WebApi.Controllers
         [HttpPost("Create_Medical_Record")]
         [Authorize(Roles = AppRoles.Doctor)]
 
-        public async Task<IActionResult> CompleteMedicalRecord( CreateMedicalRecordRequest request)
+        public async Task<IActionResult> CompleteMedicalRecord(CreateMedicalRecordRequest request)
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdString))
@@ -125,7 +125,7 @@ namespace MediConnect.WebApi.Controllers
                 return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
             }
             Guid doctorId = Guid.Parse(userIdString);
-            var result = await _doctorService.UpdateMedicalRecordAsync(doctorId,request);
+            var result = await _doctorService.UpdateMedicalRecordAsync(doctorId, request);
             if (!result) throw new Exception("Cập nhật bệnh án thất bại");
             return Ok(new
             {
@@ -134,7 +134,9 @@ namespace MediConnect.WebApi.Controllers
             });
         }
 
-
+        /// <summary>
+        /// đánh dấu hoàn thành bệnh án để không bị sửa đổi nữa
+        /// </summary>
 
         [HttpPost("Mark_comple_Medical_Record")]
         [Authorize(Roles = AppRoles.Doctor)]
@@ -149,8 +151,21 @@ namespace MediConnect.WebApi.Controllers
             });
         }
 
-
-
+        /// <summary>
+        /// thêm thuốc vào kho 
+        /// </summary>
+        [HttpPost("Add_Medicine_To_Stock")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> AddMedicineToStock([FromBody] CreateMedines request)
+        {
+            var result = await _doctorService.CreateMedicine(request);
+            if (!result) throw new Exception("Thêm thuốc vào kho thất bại");
+            return Ok(new
+            {
+                Success = true,
+                Message = "Thêm thuốc vào kho thành công"
+            });
 
         }
+    }
 }

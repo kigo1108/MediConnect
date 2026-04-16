@@ -12,14 +12,13 @@ namespace MediConnect.Domain.Entities
         public string? DoctorName { get; private set; }
         public string? Symptoms { get; private set; }
         public string? Diagnosis { get; private set; }
-        public string? Prescription {  get; private set; }
         public DateTime CreatedAt { get; private set; }
         public RecordStatus Status { get; private set; }
-
+        public virtual ICollection<PrescriptionDetail> PrescriptionDetails { get; private set; } = new List<PrescriptionDetail>();
         public virtual Appointment Appointment { get; private set; }
         private MedicalRecord() { }
 
-        public MedicalRecord(Guid appointmentId,string doctorname, string? symptoms, string? diagnosis, string? prescription)
+        public MedicalRecord(Guid appointmentId,string doctorname, string? symptoms, string? diagnosis)
         {
             if (appointmentId == Guid.Empty) throw new ArgumentException("PatientId không hợp lệ.");
             if (string.IsNullOrEmpty(doctorname)) throw new ArgumentException("Tên bác sĩ không được để trống");
@@ -27,7 +26,6 @@ namespace MediConnect.Domain.Entities
             DoctorName=doctorname;
             Symptoms = symptoms;
             AppointmentId = appointmentId;
-            Prescription = prescription;
             Diagnosis=diagnosis;
             CreatedAt = DateTime.UtcNow;
             Status = RecordStatus.Draft;
@@ -43,7 +41,6 @@ namespace MediConnect.Domain.Entities
             if (string.IsNullOrEmpty(doctorName)) throw new ArgumentException("Tên bác sĩ không được để trống");
             DoctorName = doctorName;
             Diagnosis = diagnosis;
-            Prescription = prescription;
         }   
 
         public void LockRecord()
