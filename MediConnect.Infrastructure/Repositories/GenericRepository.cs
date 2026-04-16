@@ -23,15 +23,16 @@ namespace MediConnect.Infrastructure.Repositories
             //await _appdbContext.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(Guid id)
+        public async Task<bool> DeleteAsync(Guid id)
         {
             var entity = await _appdbContext.Set<T>().FindAsync(id);
             if (entity != null)
             {
                 _appdbContext.Set<T>().Remove(entity);
                 await _appdbContext.SaveChangesAsync();
+                return true;
             }
-            throw new Exception($"Xóa không thành công do ID{id} không tồn tại");
+            return false;
         }
 
         public async Task<T?> GetByIdAsync(Guid id)
@@ -44,11 +45,10 @@ namespace MediConnect.Infrastructure.Repositories
             return await _appdbContext.Set<T>().ToListAsync();
         }
 
-        public Task UpdateAsync(T entity)
+        public async Task UpdateAsync(T entity)
         {
             _appdbContext.Set<T>().Update(entity);
-            _appdbContext.SaveChanges();
-            return Task.CompletedTask;
+           await _appdbContext.SaveChangesAsync();
         }
         public async Task<IEnumerable<T>> FindAsync(
             Expression<Func<T, bool>> predicate,

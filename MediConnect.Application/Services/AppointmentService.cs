@@ -249,6 +249,12 @@ namespace MediConnect.Application.Services
             if (appointment == null) throw new KeyNotFoundException("Không tìm thấy lịch hẹn này.");
             if (appointment.PatientId != patientId) throw new UnauthorizedAccessException("Bạn không có quyền đổi lịch của người khác!");
 
+            if (request.NewAppointmentDate.Date < DateTime.UtcNow.Date)
+                throw new InvalidOperationException("Không thể đổi sang ngày trong quá khứ!");
+
+            
+            if (request.NewAppointmentDate <= appointment.AppointmentDate)
+                throw new InvalidOperationException("Ngày mới phải sau ngày hiện tại!");
             // 2. Tách Ngày và Giờ MỚI
             var requestedDate = request.NewAppointmentDate.Date;
             var requestedTime = request.NewAppointmentDate.TimeOfDay;
@@ -272,7 +278,8 @@ namespace MediConnect.Application.Services
                 a => a.DoctorId == appointment.DoctorId.Value
                   && a.AppointmentDate.Date == requestedDate
                   && a.AppointmentDate.TimeOfDay >= validSchedule.StartTime
-                  && a.AppointmentDate.TimeOfDay < validSchedule.EndTime);
+                  && a.AppointmentDate.TimeOfDay < validSchedule.EndTime
+                  && a.Id != appointment.Id);
 
             if (existingAppointmentsInSlot.Count() >= validSchedule.MaxAppointments)
             {

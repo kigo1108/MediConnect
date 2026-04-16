@@ -19,16 +19,18 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<User> _userRepository;
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<Patient> _patientRepository;
+        private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         // TIÊM DATABASE VÀO ĐÂY
-        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IGenericRepository<Patient> patientRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository)
+        public Authservice(IConfiguration config, IGenericRepository<User> userRepository, IGenericRepository<Patient> patientRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository)
         {
             _config = config;
             _userRepository = userRepository;
             _doctorRepository = doctorRepository;
             _patientRepository = patientRepository;
             _unitOfWork = unitOfWork;
+            _departmentRepository = departmentRepository;
         }
         public async Task<string> Login(string username, string password)
         {
@@ -103,25 +105,59 @@ namespace MediConnect.Application.Services
         public async Task<bool> AssignRoleAndProfileAsync(AssignRoleRequest request)
         {
             var user = await _userRepository.GetByIdAsync(request.UserId);
-            if (user == null) throw new KeyNotFoundException("Không tìm thấy người dùng trong hệ thống!");
+            if (user == null) throw new KeyNotFoundException("Người dùng không tìm thấy!");
 
-            user.AssignRole(request.NewRole);
-            await _userRepository.UpdateAsync(user);
-            if (request.NewRole == AppRoles.Doctor )
+            // ✅ Validate trước khi thay đổi state
+            if (request.NewRole == AppRoles.Doctor)
             {
-                if (request.DoctorProfile == null) throw new ArgumentException("Cần cung cấp thông tin hồ sơ bác sĩ khi gán role Doctor!");
+                if (request.DoctorProfile == null) 
+                    throw new ArgumentException("Cần thông tin hồ sơ bác sĩ!");
+            
                 var existingDoctor = await _doctorRepository.GetByIdAsync(request.UserId);
                 if (existingDoctor != null)
-                {
-                    throw new InvalidOperationException("Tài khoản này đã có hồ sơ Bác sĩ từ trước!");
-                }
-                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName, request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty, request.DoctorProfile.DepartmentId);
+                    throw new InvalidOperationException("Đã có hồ sơ bác sĩ!");
 
+                var department = await _departmentRepository.GetByIdAsync(request.DoctorProfile.DepartmentId);
+                if (department == null)
+                    throw new KeyNotFoundException("Khoa không tồn tại!");
+            }
+
+            // ✅ Chỉ thay đổi state sau khi tất cả validation pass
+            user.AssignRole(request.NewRole);
+            await _userRepository.AddAsync(user);
+
+            if (request.NewRole == AppRoles.Doctor)
+            {
+                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName, 
+                    request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty, 
+                    request.DoctorProfile.DepartmentId);
                 await _doctorRepository.AddAsync(newDoctor);
             }
-            var result = await _unitOfWork.SaveChangesAsync();
 
-            return true;
+        // ✅ Save once - Atomic
+        await _unitOfWork.SaveChangesAsync();
+    
+        return true;
+            //var user = await _userRepository.GetByIdAsync(request.UserId);
+            //if (user == null) throw new KeyNotFoundException("Không tìm thấy người dùng trong hệ thống!");
+
+            //user.AssignRole(request.NewRole);
+            //await _userRepository.UpdateAsync(user);
+            //if (request.NewRole == AppRoles.Doctor )
+            //{
+            //    if (request.DoctorProfile == null) throw new ArgumentException("Cần cung cấp thông tin hồ sơ bác sĩ khi gán role Doctor!");
+            //    var existingDoctor = await _doctorRepository.GetByIdAsync(request.UserId);
+            //    if (existingDoctor != null)
+            //    {
+            //        throw new InvalidOperationException("Tài khoản này đã có hồ sơ Bác sĩ từ trước!");
+            //    }
+            //    var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName, request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty, request.DoctorProfile.DepartmentId);
+
+            //    await _doctorRepository.AddAsync(newDoctor);
+            //}
+            //var result = await _unitOfWork.SaveChangesAsync();
+
+            //return true;
         }
 
     }
