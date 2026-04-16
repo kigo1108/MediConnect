@@ -14,7 +14,6 @@ namespace MediConnect.Application.Services
     public class AppointmentService : IAppointmentService
     {
         private readonly IGenericRepository<Appointment> _appointmentRepository;
-        private readonly IGenericRepository<Patient> _patientRepository;
         private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IGenericRepository<Doctor> _doctorRepository;
@@ -24,7 +23,6 @@ namespace MediConnect.Application.Services
             IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository, IGenericRepository<DoctorSchedule> scheduleRepository)
         {
             _appointmentRepository = appointmentRepository;
-            _patientRepository = patientRepository;
             _departmentRepository = departmentRepository;
             _doctorRepository = doctorRepository;
             _scheduleRepository = scheduleRepository;

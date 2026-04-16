@@ -1,0 +1,58 @@
+﻿using MediConnect.Application.DTOs.Request;
+using MediConnect.Application.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace MediConnect.WebApi.Controllers
+{
+    public class PatientController : ControllerBase
+    {
+        private readonly IPatientService _patientService;
+
+        public PatientController(IPatientService patientService)
+        {
+            _patientService = patientService;
+        }
+
+        ///<summary>
+        ///lấy thông của bản thân
+        ///</summary>   
+        [HttpGet("my-profile")]
+        public async Task<IActionResult> GetMyProfile()
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+            Guid userId = Guid.Parse(userIdString);
+            // Lấy thông tin bệnh nhân từ tầng Service
+            var patientProfile = await _patientService.GetMyProfile(userId);
+            return Ok(new { Success = true, Data = patientProfile });
+        }
+
+
+        ///<summary>
+        /// Cập nhật thông tin cá nhân
+        ///</summary>
+        [HttpPost("update-profile")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdatePatientProfileRequest request)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." });
+            }
+            Guid userId = Guid.Parse(userIdString);
+            bool result = await _patientService.UpdateProfilePatientAsync(userId, request);
+            if (result)
+            {
+                return Ok(new { Success = true, Message = "Cập nhật thông tin cá nhân thành công!" });
+            }
+            else
+            {
+                return BadRequest(new { Success = false, Message = "Cập nhật thông tin cá nhân thất bại!" });
+            }
+        }
+    }
+}

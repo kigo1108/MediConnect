@@ -213,7 +213,7 @@ namespace MediConnect.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<bool>("IsMale")
+                    b.Property<bool?>("IsMale")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("NationalId")
