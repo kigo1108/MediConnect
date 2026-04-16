@@ -42,9 +42,9 @@ namespace MediConnect.Application.Services
                 .OrderByDescending(t => t.AppointmentDate)
                 .Select(a => new GetAppointment
                 {
-                    PatientName = a.Patient.FullName,
-                    DepartmentName = a.Department.Name,
-                    DoctorName = a.Doctor != null ? a.Doctor.FullName : "chưa xắp xếp",
+                    PatientName = a.Patient?.FullName ?? "N/A",
+                    DepartmentName = a.Department?.Name ?? "Khoa đã xóa",
+                    DoctorName = a.Doctor?.FullName ?? "Chưa xếp bác sĩ",
                     AppointmentId = a.Id
 
                 }).ToList();
@@ -233,7 +233,7 @@ namespace MediConnect.Application.Services
                 {
                     AppointmentId = h.Id,
                     AppointmentDate = h.AppointmentDate,
-                    DepartmentName = h.Department.Name,
+                    DepartmentName = h.Department?.Name ?? "Khoa đã xóa",
                     DoctorName = h.Doctor != null ? h.Doctor.FullName : "chưa xắp xếp",
                     Symptoms = h.MedicalRecord != null ? h.MedicalRecord.Symptoms : "N/A",
                     Diagnosis = h.MedicalRecord != null ? h.MedicalRecord.Diagnosis : "N/A",

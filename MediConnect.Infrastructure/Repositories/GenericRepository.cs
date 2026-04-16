@@ -20,7 +20,7 @@ namespace MediConnect.Infrastructure.Repositories
         public async Task AddAsync(T entity)
         {
             await _appdbContext.Set<T>().AddAsync(entity);
-            await _appdbContext.SaveChangesAsync();
+            //await _appdbContext.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(Guid id)

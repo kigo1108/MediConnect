@@ -32,8 +32,8 @@ namespace MediConnect.Application.Services
         }
         public async Task<string> Login(string username, string password)
         {
-            var allUser = await _userRepository.GetAllAsync();
-            var user = allUser.FirstOrDefault(u => u.UserName == username);
+            var users = await  _userRepository.FindAsync(t => t.UserName==username);
+            var user = users.FirstOrDefault();
             if (user == null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
 
             //so sánh 2 mật khẩu
@@ -50,8 +50,8 @@ namespace MediConnect.Application.Services
 
         public async Task<string> RegisterAsync(RegisterRequest request)
         {
-            var alluser = await _userRepository.GetAllAsync();
-            if (alluser.Any(u => u.UserName == request.Username)) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+            var existingUser = await _userRepository.FindAsync(t => t.UserName == request.Username);
+            if (existingUser.Any())throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
 
             // 2. Băm mật khẩu (Hash Password) bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
