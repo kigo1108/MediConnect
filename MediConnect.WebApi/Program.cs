@@ -14,6 +14,16 @@ try
     Log.Information("Bắt đầu khởi động Mediconnect");
 
     var builder = WebApplication.CreateBuilder(args);
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowReactApp",
+            policy =>
+            {
+                policy.WithOrigins("http://localhost:5173") // Cổng của Vite
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
+            });
+    });
     builder.Host.UseSerilog((context, services, configuration) => configuration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
@@ -32,6 +42,7 @@ try
 
     var app = builder.Build();
 
+
     // ==========================================
     // THIẾT LẬP ĐƯỜNG ỐNG REQUEST (MIDDLEWARES)
     // ==========================================
@@ -49,6 +60,7 @@ try
     // Cho phép truy cập các file tĩnh (như ảnh upload)
     app.UseStaticFiles();
 
+    app.UseCors("AllowReactApp");
     // 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
     app.UseAuthentication();
     app.UseAuthorization();
