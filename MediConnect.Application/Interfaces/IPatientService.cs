@@ -10,5 +10,6 @@ namespace MediConnect.Application.Interfaces
     {
         Task<PatientReponse> GetMyProfile(Guid Id);
         Task<bool> UpdateProfilePatientAsync(Guid Id, UpdatePatientProfileRequest request);
+        Task<GetMedicalRecordReponse> GetMedicalRecordAsync(Guid id,Guid MedicalRecordId);
     }
 }

@@ -16,7 +16,7 @@ namespace MediConnect.Domain.Entities
         public DateTime CreatedAt { get; private set; }
         public RecordStatus Status { get; private set; }
         public virtual ICollection<PrescriptionDetail> PrescriptionDetails { get; private set; } = new List<PrescriptionDetail>();
-        public virtual ICollection<MedicalRecordAttachment> ClinicalRecords { get; private set; } = new List<MedicalRecordAttachment>();
+        public virtual ICollection<MedicalRecordAttachment> RecordAttachment { get; private set; } = new List<MedicalRecordAttachment>();
         public virtual Appointment Appointment { get; private set; }
         private MedicalRecord() { }
 

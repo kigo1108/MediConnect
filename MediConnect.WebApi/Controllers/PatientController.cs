@@ -54,5 +54,22 @@ namespace MediConnect.WebApi.Controllers
                 return BadRequest(new { Success = false, Message = "Cập nhật thông tin cá nhân thất bại!" });
             }
         }
+
+        //<summary>
+        ///lấy thông tin bệnh án cũ của bản thân
+        ///</summary>   
+        [HttpPost("my-medical-records")]
+        public Task<IActionResult> GetMyMedicalRecords([FromBody] Guid MedicalRecordID)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString))
+            {
+                return Task.FromResult<IActionResult>(Unauthorized(new { Message = "Token không hợp lệ hoặc đã hết hạn." }));
+            }
+            Guid userId = Guid.Parse(userIdString);
+            // Lấy thông tin bệnh án từ tầng Service
+            var medicalRecords = _patientService.GetMedicalRecordAsync(userId, MedicalRecordID);
+            return Task.FromResult<IActionResult>(Ok(new { Success = true, Data = medicalRecords }));
+        }
     }
 }
