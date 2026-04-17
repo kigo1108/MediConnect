@@ -19,15 +19,17 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Medicine> _medicineRepository;
         private readonly IGenericRepository<PrescriptionDetail> _prescriptionDetailRepository;
         private readonly IGenericRepository<MedicalRecordAttachment> _medicalRecordAttachmentRepository;
+        private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository,IUnitOfWork unitOfWork, 
-            IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository, 
+            IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository, IGenericRepository<Invoice> invoiceRepository,
             IGenericRepository<Medicine> medicineRepository, IGenericRepository<PrescriptionDetail> predtailRepository, IGenericRepository<MedicalRecordAttachment> medicalRecordAttachmentRepository)
         {
             _doctorRepository = doctorRepository;
             _departmentRepository = departmentRepository;
             _unitOfWork = unitOfWork;
+            _invoiceRepository = invoiceRepository;
             _appointmentRepository = appointmentRepository;
             _medicalRecordRepository = medicalRecordRepository;
             _medicineRepository = medicineRepository;
@@ -104,6 +106,19 @@ namespace MediConnect.Application.Services
                     }
                 }
                 appointment.Complete();
+                // xuất hoad đơn viện phí khám
+                decimal consultationFee = 200000; // Giả sử phí khám là 200k
+                // phí chụp chiếu 150K 1 ảnh
+                decimal subclinicalFee = (request.Attachments?.Count ?? 0) * 150000;
+
+                // Tạo hóa đơn và lưu xuống database
+                var invoice = new Invoice(
+                    appointment.Id,
+                    consultationFee,
+                    totalPrescriptionPrice,
+                    subclinicalFee
+                );
+                await _invoiceRepository.AddAsync(invoice);
                 await _unitOfWork.SaveChangesAsync();
                 await _unitOfWork.CommitTransactionAsync();
                 return new MedicalResponse

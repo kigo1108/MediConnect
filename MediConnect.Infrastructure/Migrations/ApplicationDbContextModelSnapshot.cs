@@ -366,7 +366,7 @@ namespace MediConnect.Infrastructure.Migrations
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecordAttachment", b =>
                 {
                     b.HasOne("MediConnect.Domain.Entities.MedicalRecord", null)
-                        .WithMany("ClinicalRecords")
+                        .WithMany("RecordAttachment")
                         .HasForeignKey("MedicalRecordId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -399,9 +399,9 @@ namespace MediConnect.Infrastructure.Migrations
 
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
                 {
-                    b.Navigation("ClinicalRecords");
-
                     b.Navigation("PrescriptionDetails");
+
+                    b.Navigation("RecordAttachment");
                 });
 #pragma warning restore 612, 618
         }
