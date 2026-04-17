@@ -23,6 +23,9 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddScoped<IScheduleService, ScheduleService>();
             // Dang ki Di cho PatientService
             services.AddScoped<IPatientService, PatientService>();
+            // Dang ki Di cho MedicineService
+            services.AddScoped<IMedicineService, MedicineService>();
+            
             return services;
         }
     }

@@ -26,7 +26,7 @@ try
     builder.Services.AddApplicationServices();
     builder.Services.AddInfrastructureServices(builder.Configuration);
 
-    // 3. Đăng ký Swagger & JWT (Từ các file Extensions của bạn)
+    // 3. Đăng ký Swagger & JWT (Từ các file Extensions)
     builder.Services.AddSwaggerDocumentation();
     builder.Services.AddJwtAuthentication(builder.Configuration);
 
@@ -46,6 +46,8 @@ try
     }
 
     app.UseHttpsRedirection();
+    // Cho phép truy cập các file tĩnh (như ảnh upload)
+    app.UseStaticFiles();
 
     // 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
     app.UseAuthentication();

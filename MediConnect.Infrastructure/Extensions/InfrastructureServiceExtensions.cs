@@ -1,6 +1,7 @@
 ﻿using MediConnect.Application.Interfaces;
 using MediConnect.Infrastructure.Data;
 using MediConnect.Infrastructure.Repositories;
+using MediConnect.Infrastructure.Services.External;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -20,7 +21,9 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));
             // Đăng ký UnitOfWork
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-            
+            // Dang ki Di cho UploadService
+            services.AddScoped<IFileService, FileService>();
+
 
             return services;
         }

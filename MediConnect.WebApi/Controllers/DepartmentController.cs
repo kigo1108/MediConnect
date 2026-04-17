@@ -39,7 +39,7 @@ namespace MediConnect.WebApi.Controllers
         /// <summary>
         /// Chỉnh sửa thông tin Khoa (Chỉ Admin)
         /// </summary>
-        [HttpPost("Update_Department")]
+        [HttpPut("Update_Department")]
         [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> UpdateDepartment([FromBody] UpdateDepartmentRequest request)
         {

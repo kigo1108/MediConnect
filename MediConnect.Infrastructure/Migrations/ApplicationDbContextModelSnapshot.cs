@@ -167,11 +167,36 @@ namespace MediConnect.Infrastructure.Migrations
                     b.ToTable("MedicalRecords");
                 });
 
+            modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecordAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("FileUrl")
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("MedicalRecordId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.ToTable("MedicalRecordAttachment");
+                });
+
             modelBuilder.Entity("MediConnect.Domain.Entities.Medicine", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -338,6 +363,15 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Navigation("Appointment");
                 });
 
+            modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecordAttachment", b =>
+                {
+                    b.HasOne("MediConnect.Domain.Entities.MedicalRecord", null)
+                        .WithMany("ClinicalRecords")
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MediConnect.Domain.Entities.PrescriptionDetail", b =>
                 {
                     b.HasOne("MediConnect.Domain.Entities.MedicalRecord", "MedicalRecord")
@@ -365,6 +399,8 @@ namespace MediConnect.Infrastructure.Migrations
 
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
                 {
+                    b.Navigation("ClinicalRecords");
+
                     b.Navigation("PrescriptionDetails");
                 });
 #pragma warning restore 612, 618

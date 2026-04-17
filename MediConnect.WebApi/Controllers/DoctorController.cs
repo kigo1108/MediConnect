@@ -150,22 +150,5 @@ namespace MediConnect.WebApi.Controllers
                 Message = "Khóa bệnh án thành công"
             });
         }
-
-        /// <summary>
-        /// thêm thuốc vào kho 
-        /// </summary>
-        [HttpPost("Add_Medicine_To_Stock")]
-        [Authorize(Roles = AppRoles.Doctor)]
-        public async Task<IActionResult> AddMedicineToStock([FromBody] CreateMedines request)
-        {
-            var result = await _doctorService.CreateMedicine(request);
-            if (!result) throw new Exception("Thêm thuốc vào kho thất bại");
-            return Ok(new
-            {
-                Success = true,
-                Message = "Thêm thuốc vào kho thành công"
-            });
-
-        }
     }
 }
