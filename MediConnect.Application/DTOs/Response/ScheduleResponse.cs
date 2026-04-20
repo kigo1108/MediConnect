@@ -13,5 +13,6 @@ namespace MediConnect.Application.DTOs.Response
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
         public int MaxAppointments { get; set; }
+        public bool IsCancelled { get; set; }
     }
 }

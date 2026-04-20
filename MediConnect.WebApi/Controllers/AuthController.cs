@@ -54,5 +54,20 @@ namespace MediConnect.WebApi.Controllers
             await _authService.AssignRoleAndProfileAsync(request);
             return Ok(new { Success = true, Message = "Cấp quyền thành công!" });
         }
+
+
+        //<summary>
+        /// lấy danh sách User (Chỉ Admin)
+        ///</summary>
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpGet("get_users_for_assignment")]
+        public async Task<IActionResult> GetUsersForAssignment()
+        {
+            // Gọi Service lấy danh sách các user (có thể chỉ lấy ID, Email, FullName)
+            // Code ví dụ, bạn gọi Service của bạn ở đây:
+            var users = await _authService.GetAllUsersAsync();
+
+            return Ok(new { Success = true, Data = users, Message = "lấy thành công!" });
+        }
     }
 }

@@ -37,5 +37,31 @@ namespace MediConnect.WebApi.Controllers
             return Ok(new { Success = true, Message = "Tạo ca làm việc thành công!", ScheduleId = scheduleId });
         }
 
+
+        ///<summary>
+        ///Hủy ca trực của 1 bác sĩ (Chỉ Admin)
+        ///</summary>
+
+        [HttpDelete("Cancel_Schedule")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> CancelSchedule(Guid scheduleId)
+        {
+            var result = await _scheduleService.CancelScheduleAsync(scheduleId);
+            return Ok(new { Success = true, Message = "Hủy ca làm việc thành công!", ScheduleId = scheduleId });
+        }
+
+        ///<summary>
+        ///Sửa ca trực của 1 bác sĩ (Chỉ Admin)
+        ///</summary>
+
+        [HttpPut("Update_Schedule")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> UpdateSchedule(Guid scheduleId, UpdateScheduleRequest request)
+        {
+            var updatedSchedule = await _scheduleService.UpdateScheduleAsync(scheduleId, request);
+            return Ok(new { Success = true, Message = "Cập nhật ca làm việc thành công!", Data = updatedSchedule });
+        }
+
+
     }
 }

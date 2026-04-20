@@ -19,16 +19,21 @@ namespace MediConnect.Domain.Entities
         public virtual Doctor Doctor { get; set; }
         public virtual MedicalRecord MedicalRecord { get; set; }
 
+        public Guid ScheduleId { get; private set; }
+        public virtual DoctorSchedule Schedule { get; set; }
+
         private Appointment() { }
-        public Appointment(Guid patientId, Guid departmentId, Guid? doctorId, DateTime appointmentDate)
+        public Appointment(Guid patientId, Guid departmentId, Guid? doctorId, Guid scheduleId, DateTime appointmentDate)
         {
             if (patientId == Guid.Empty) throw new ArgumentException("PatientId không hợp lệ.");
             if (departmentId == Guid.Empty) throw new ArgumentException("DepartmentId không hợp lệ.");
+            if (scheduleId == Guid.Empty) throw new ArgumentException("ScheduleId không hợp lệ.");
             if (appointmentDate < DateTime.Now) throw new ArgumentException("không thể đặt lịch ở quá khứ");
             Id = Guid.NewGuid();
             PatientId = patientId;
             DepartmentId = departmentId;
             DoctorId = doctorId;
+            ScheduleId = scheduleId;
             AppointmentDate = appointmentDate;
             Status = AppointmentStatus.Scheduled;
             QueueNumber = null;
@@ -61,7 +66,7 @@ namespace MediConnect.Domain.Entities
             Status = AppointmentStatus.Completed;
         }
 
-        public void Reschedule(DateTime newDate)
+        public void Reschedule(DateTime newDate, Guid newScheduleId)
         {
             if (Status != AppointmentStatus.Scheduled)
                 throw new InvalidOperationException("Chỉ được đổi lịch khi hệ thống đang ở trạng thái 'Đã đặt' (Chưa Check-in)!");
@@ -70,6 +75,7 @@ namespace MediConnect.Domain.Entities
                 throw new ArgumentException("Không thể đổi lịch sang ngày trong quá khứ!");
 
             AppointmentDate = newDate;
+            ScheduleId = newScheduleId;
         }
     }
 }

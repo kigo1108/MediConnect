@@ -43,6 +43,9 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Property<int?>("QueueNumber")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("ScheduleId")
+                        .HasColumnType("char(36)");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -53,6 +56,8 @@ namespace MediConnect.Infrastructure.Migrations
                     b.HasIndex("DoctorId");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("ScheduleId");
 
                     b.ToTable("Appointments");
                 });
@@ -118,6 +123,9 @@ namespace MediConnect.Infrastructure.Migrations
 
                     b.Property<TimeSpan>("EndTime")
                         .HasColumnType("time(6)");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<int>("MaxAppointments")
                         .HasColumnType("int");
@@ -323,11 +331,19 @@ namespace MediConnect.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MediConnect.Domain.Entities.DoctorSchedule", "Schedule")
+                        .WithMany()
+                        .HasForeignKey("ScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Department");
 
                     b.Navigation("Doctor");
 
                     b.Navigation("Patient");
+
+                    b.Navigation("Schedule");
                 });
 
             modelBuilder.Entity("MediConnect.Domain.Entities.Doctor", b =>

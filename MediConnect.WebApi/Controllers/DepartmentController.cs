@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers
 {
+    [ApiController]
+    [Route("api/[controller]")]
     public class DepartmentController : ControllerBase
     {
         private readonly IDepartmentService _departmentService;

@@ -42,8 +42,11 @@ namespace MediConnect.Application.Services
                 {
                     PatientName = a.Patient?.FullName ?? "N/A",
                     DepartmentName = a.Department?.Name ?? "Khoa đã xóa",
+                    AppointmentDate = a.AppointmentDate,
                     DoctorName = a.Doctor?.FullName ?? "Chưa xếp bác sĩ",
-                    AppointmentId = a.Id
+                    AppointmentId = a.Id,
+                    QueueNumber = a.QueueNumber,
+                    Status = a.Status.ToString()
 
                 }).ToList();
 
@@ -67,6 +70,17 @@ namespace MediConnect.Application.Services
                     // Nếu ID trong Token không khớp với ID chủ nhân của lịch hẹn -> Đá văng!
                     throw new UnauthorizedAccessException("Cảnh báo bảo mật: Bạn không có quyền Check-in cho lịch khám của người khác!");
                 }
+                var today = DateTime.UtcNow.AddHours(7).Date;
+                var targetDate = appointment.AppointmentDate.Date;
+
+                if (targetDate > today)
+                {
+                    throw new InvalidOperationException("Chưa đến ngày khám. Bạn chỉ được phép Check-in vào đúng ngày đã hẹn!");
+                }
+                if (targetDate < today)
+                {
+                    throw new InvalidOperationException("Lịch hẹn này đã qua hạn. Không thể Check-in được nữa!");
+                }
                 // 1. CHẶN SPAM CLICK: Nếu bệnh nhân đã có số rồi thì trả về luôn số đó
                 if (appointment.QueueNumber.HasValue)
                 {
@@ -74,7 +88,6 @@ namespace MediConnect.Application.Services
                 }
 
                 // 2. XỬ LÝ MÚI GIỜ: Chỉ đếm những người có cùng ngày khám với lịch hẹn này
-                var targetDate = appointment.AppointmentDate.Date;
                 var nextDate = targetDate.AddDays(1);
 
                 // 3. TÌM KIẾM ĐÚNG CHUẨN (Thêm dấu >=)
@@ -104,6 +117,7 @@ namespace MediConnect.Application.Services
             }
         }
 
+
         public async Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request)
         {
             // khóa tránh trường hợp nhiều ng cùng tạo vào ca còn 1 slot
@@ -121,48 +135,39 @@ namespace MediConnect.Application.Services
                 }
                 var requestedDate = request.AppointmentDate.Date;
                 var requestedTime = request.AppointmentDate.TimeOfDay;
-                if (request.DoctorId.HasValue) // Nếu người dùng có chọn Bác sĩ
+
+                if (!request.DoctorId.HasValue) { throw new ArgumentException("Hệ thống hiện tại yêu cầu bạn phải chọn Bác sĩ để đối chiếu lịch làm việc."); }
+                var doctor = await _doctorRepository.GetByIdAsync(request.DoctorId.Value);
+                if (doctor == null)
                 {
-                    var doctor = await _doctorRepository.GetByIdAsync(request.DoctorId.Value);
-                    if (doctor == null)
-                    {
-                        throw new KeyNotFoundException("Bác sĩ bạn chọn không tồn tại trong hệ thống.");
-                    }
-
-                    // Kiểm tra xem Bác sĩ này có nằm trong Khoa mà bệnh nhân vừa chọn không?
-                    if (doctor.DepartmentId != request.DepartmentId)
-                    {
-                        throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không làm việc tại Khoa {department.Name}!");
-                    }
-                    // lấy tất cả các ca của bác sĩ đó trong ngày mà bệnh nhân chọn
-                    var schedules = await _scheduleRepository.FindAsync(
-                    t => t.DoctorId == request.DoctorId.Value
-                    && t.ScheduleDate == requestedDate);
-                    // Kiểm tra xem có ca nào phù hợp với thời gian mà bệnh nhân chọn không
-                    var validSchedule = schedules.FirstOrDefault(s => s.StartTime <= requestedTime && s.EndTime > requestedTime);
-
-                    if (validSchedule == null) throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không có lịch làm việc vào thời gian bạn chọn!");
-
-
-                    // Đếm trong ca đó có bao nhiêu bệnh nhân đã đặt lịch hẹn rồi
-                    var existingAppointments = await _appointmentRepository.FindAsync(
-                        t => t.DoctorId == request.DoctorId.Value
-                        && t.AppointmentDate.Date == requestedDate
-                        && t.AppointmentDate.TimeOfDay >= validSchedule.StartTime
-                        && t.AppointmentDate.TimeOfDay < validSchedule.EndTime);
-
-
-                    // Nếu số lượng đã đạt max thì không cho đặt nữa
-                    if (existingAppointments.Count() >= validSchedule.MaxAppointments)
-                    {
-                        throw new InvalidOperationException($"Lỗi nghiệp vụ: Ca làm việc của Bác sĩ {doctor.FullName} vào thời gian bạn chọn đã đầy! Vui lòng chọn thời gian khác.");
-                    }
+                    throw new KeyNotFoundException("Bác sĩ bạn chọn không tồn tại trong hệ thống.");
                 }
-                else
+
+                // Kiểm tra xem Bác sĩ này có nằm trong Khoa mà bệnh nhân vừa chọn không?
+                if (doctor.DepartmentId != request.DepartmentId)
                 {
-                    // Tạm thời hệ thống yêu cầu chọn Bác sĩ để check Lịch. (Có thể làm tính năng auto-assign ở phase sau)
-                    throw new ArgumentException("Hệ thống hiện tại yêu cầu bạn phải chọn Bác sĩ để đối chiếu lịch làm việc.");
+                    throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không làm việc tại Khoa {department.Name}!");
                 }
+                // lấy tất cả các ca của bác sĩ đó trong ngày mà bệnh nhân chọn
+                var schedules = await _scheduleRepository.FindAsync(
+                t => t.DoctorId == request.DoctorId.Value
+                && t.ScheduleDate == requestedDate);
+                // Kiểm tra xem có ca nào phù hợp với thời gian mà bệnh nhân chọn không
+                var validSchedule = schedules.FirstOrDefault(s => s.StartTime <= requestedTime && s.EndTime > requestedTime);
+
+                if (validSchedule == null) throw new InvalidOperationException($"Lỗi nghiệp vụ: Bác sĩ {doctor.FullName} không có lịch làm việc vào thời gian bạn chọn!");
+
+
+                // Đếm trong ca đó có bao nhiêu bệnh nhân đã đặt lịch hẹn rồi
+                var existingAppointments = await _appointmentRepository.FindAsync(t => t.ScheduleId == validSchedule.Id);
+
+
+                // Nếu số lượng đã đạt max thì không cho đặt nữa
+                if (existingAppointments.Count() >= validSchedule.MaxAppointments)
+                {
+                    throw new InvalidOperationException($"Lỗi nghiệp vụ: Ca làm việc của Bác sĩ {doctor.FullName} vào thời gian bạn chọn đã đầy! Vui lòng chọn thời gian khác.");
+                }
+               
 
                 // Lưu vào database
                 var appointment = new Appointment
@@ -170,6 +175,7 @@ namespace MediConnect.Application.Services
                     PatientId,
                     request.DepartmentId,
                     request.DoctorId,
+                    validSchedule.Id, // <--- THÊM DÒNG NÀY VÀO TRƯỚC AppointmentDate
                     request.AppointmentDate
                 );
 
@@ -274,11 +280,7 @@ namespace MediConnect.Application.Services
 
             // 4. ĐẾM SLOT CỦA CA MỚI
             var existingAppointmentsInSlot = await _appointmentRepository.FindAsync(
-                a => a.DoctorId == appointment.DoctorId.Value
-                  && a.AppointmentDate.Date == requestedDate
-                  && a.AppointmentDate.TimeOfDay >= validSchedule.StartTime
-                  && a.AppointmentDate.TimeOfDay < validSchedule.EndTime
-                  && a.Id != appointment.Id);
+                a => a.ScheduleId == validSchedule.Id && a.Id != appointment.Id);
 
             if (existingAppointmentsInSlot.Count() >= validSchedule.MaxAppointments)
             {
@@ -286,7 +288,8 @@ namespace MediConnect.Application.Services
             }
 
             // 5. Mọi thứ hợp lệ -> Cho phép đổi giờ
-            appointment.Reschedule(request.NewAppointmentDate);
+            appointment.Reschedule(request.NewAppointmentDate, validSchedule.Id);
+            await _appointmentRepository.UpdateAsync(appointment);
             await _unitOfWork.SaveChangesAsync();
 
             return true;

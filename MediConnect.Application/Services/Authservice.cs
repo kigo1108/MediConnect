@@ -1,4 +1,5 @@
 ﻿using MediConnect.Application.DTOs.Request;
+using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
 using MediConnect.Domain.Entities;
@@ -34,7 +35,7 @@ namespace MediConnect.Application.Services
         }
         public async Task<string> Login(string username, string password)
         {
-            var users = await  _userRepository.FindAsync(t => t.UserName==username);
+            var users = await _userRepository.FindAsync(t => t.UserName == username);
             var user = users.FirstOrDefault();
             if (user == null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
 
@@ -53,7 +54,7 @@ namespace MediConnect.Application.Services
         public async Task<string> RegisterAsync(RegisterRequest request)
         {
             var existingUser = await _userRepository.FindAsync(t => t.UserName == request.Username);
-            if (existingUser.Any())throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
+            if (existingUser.Any()) throw new InvalidOperationException("Tên đăng nhập này đã có người sử dụng!");
 
             // 2. Băm mật khẩu (Hash Password) bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
@@ -110,9 +111,9 @@ namespace MediConnect.Application.Services
             // ✅ Validate trước khi thay đổi state
             if (request.NewRole == AppRoles.Doctor)
             {
-                if (request.DoctorProfile == null) 
+                if (request.DoctorProfile == null)
                     throw new ArgumentException("Cần thông tin hồ sơ bác sĩ!");
-            
+
                 var existingDoctor = await _doctorRepository.GetByIdAsync(request.UserId);
                 if (existingDoctor != null)
                     throw new InvalidOperationException("Đã có hồ sơ bác sĩ!");
@@ -128,16 +129,16 @@ namespace MediConnect.Application.Services
 
             if (request.NewRole == AppRoles.Doctor)
             {
-                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName, 
-                    request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty, 
+                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName,
+                    request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty,
                     request.DoctorProfile.DepartmentId);
                 await _doctorRepository.AddAsync(newDoctor);
             }
 
-        // ✅ Save once - Atomic
-        await _unitOfWork.SaveChangesAsync();
-    
-        return true;
+            // ✅ Save once - Atomic
+            await _unitOfWork.SaveChangesAsync();
+
+            return true;
             //var user = await _userRepository.GetByIdAsync(request.UserId);
             //if (user == null) throw new KeyNotFoundException("Không tìm thấy người dùng trong hệ thống!");
 
@@ -160,5 +161,17 @@ namespace MediConnect.Application.Services
             //return true;
         }
 
+
+        public async Task<List<UserResponse>> GetAllUsersAsync()
+        {
+            var users = await _userRepository.GetAllAsync();
+            return users.Select(u => new UserResponse
+            {
+                UserId = u.Id,
+                FullName = u.FullName,
+                UserName = u.UserName
+            }).ToList();
+
+        }
     }
 }

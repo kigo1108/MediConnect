@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers
 {
+    [ApiController]
+    [Route("api/[controller]")]
     public class MedicineController : ControllerBase
     {
         private readonly IMedicineService _medicineService;
@@ -36,7 +38,7 @@ namespace MediConnect.WebApi.Controllers
         /// thêm thuốc vào kho 
         /// </summary>
         [HttpPost("Add_Medicine_To_Stock")]
-        [Authorize(Roles = AppRoles.Doctor)]
+        [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Doctor)]
         public async Task<IActionResult> AddMedicineToStock([FromBody] CreateMedicineRequest request)
         {
             var result = await _medicineService.CreateMedicine(request);
@@ -51,9 +53,9 @@ namespace MediConnect.WebApi.Controllers
         /// <summary>
         /// Cập nhật giá của thuốc trong kho (Chỉ Admin)
         /// </summary>
-        [Authorize(Roles = AppRoles.Admin)]
+        [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Doctor)]
         [HttpPut("Update_Medicine_Price")]
-        public async Task<IActionResult> UpdateMedicinePrice([FromBody] UpdateMedicinePriceRequest request)
+        public async Task<IActionResult> UpdateMedicinePrice( UpdateMedicinePriceRequest request)
         {
             var result = await _medicineService.UpdateMedicinePrice(request);
 
@@ -67,7 +69,7 @@ namespace MediConnect.WebApi.Controllers
         /// <summary>
         /// Cập nhật số lượng của thuốc trong kho (Chỉ Admin)
         /// </summary>
-        [Authorize(Roles = AppRoles.Admin)]
+        [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Doctor)]
         [HttpPut("Update_Medicine_Stock")]
         public async Task<IActionResult> UpdateMedicineStock([FromBody] UpdateMedicineStockRequest request)
         {
@@ -83,9 +85,9 @@ namespace MediConnect.WebApi.Controllers
         /// <summary>
         /// Cập nhật trạng thái của thuốc trong kho (Chỉ Admin)
         /// </summary>
-        [Authorize(Roles = AppRoles.Admin)]
+        [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Doctor)]
         [HttpPut("Update_Medicine_Status")]
-        public async Task<IActionResult> UpdateMedicineStatus([FromBody] Guid MedicineID, bool Status)
+        public async Task<IActionResult> UpdateMedicineStatus(Guid MedicineID, bool Status)
         {
             var result = await _medicineService.ToggleActiveMedicine(MedicineID, Status);
             return Ok(new

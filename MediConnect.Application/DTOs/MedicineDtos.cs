@@ -20,6 +20,7 @@ namespace MediConnect.Application.DTOs
         public decimal UnitPrice { get; set; } // Đơn giá
         public int StockQuantity { get; set; } // Số lượng tồn kho
         public string Unit { get; set; } // Đơn vị tính (Viên, Vỉ, Hộp)
+        public bool IsActive { get; set; }
     }
 
     public class UpdateMedicinePriceRequest

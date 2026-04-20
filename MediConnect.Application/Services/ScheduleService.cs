@@ -13,16 +13,37 @@ namespace MediConnect.Application.Services
     {
         private readonly IGenericRepository<DoctorSchedule> _scheduleRepository;
         private readonly IGenericRepository<Doctor> _doctorRepository;
+        private readonly IGenericRepository<Appointment> _appointmentsRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public ScheduleService(
             IGenericRepository<DoctorSchedule> scheduleRepository,
             IGenericRepository<Doctor> doctorRepository,
+            IGenericRepository<Appointment> appointmentsRepository,
             IUnitOfWork unitOfWork)
         {
             _scheduleRepository = scheduleRepository;
             _doctorRepository = doctorRepository;
+            _appointmentsRepository = appointmentsRepository;
             _unitOfWork = unitOfWork;
+        }
+
+        public async Task<bool> CancelScheduleAsync(Guid scheduleId)
+        {
+            var schedule =await _scheduleRepository.GetByIdAsync(scheduleId);
+            if (schedule == null) throw new KeyNotFoundException("Không tìm thấy lịch làm việc này trong hệ thống !");
+            schedule.CancelSchedule();
+
+            var appointments = await _appointmentsRepository.FindAsync(a => a.ScheduleId == scheduleId);
+            foreach (var appointment in appointments)
+            {
+                appointment.Cancel();
+                await _appointmentsRepository.UpdateAsync(appointment);
+            }
+            await _scheduleRepository.UpdateAsync(schedule);
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+
         }
 
         public async Task<Guid> CreateScheduleAsync(CreateScheduleRequest request)
@@ -51,6 +72,24 @@ namespace MediConnect.Application.Services
             return newSchedule.DoctorId;
         }
 
+        public async Task<ScheduleResponse> UpdateScheduleAsync(Guid ScheduleId, UpdateScheduleRequest request)
+        {
+            var schedule =await _scheduleRepository.GetByIdAsync(ScheduleId);
+            if (schedule == null) throw new KeyNotFoundException("Không tìm thấy lịch làm việc này trong hệ thống !");
+            schedule.UpdateSchedule(request.StartTime, request.EndTime, request.MaxAppointments);
+            await _unitOfWork.SaveChangesAsync();
+            return new ScheduleResponse
+            {
+                Id = schedule.Id,
+                DoctorId = schedule.DoctorId,
+                DoctorName = (await _doctorRepository.GetByIdAsync(schedule.DoctorId))?.FullName ?? "N/A",
+                ScheduleDate = schedule.ScheduleDate,
+                StartTime = schedule.StartTime,
+                EndTime = schedule.EndTime,
+                MaxAppointments = schedule.MaxAppointments
+            };
+        }
+
         public async Task<List<ScheduleResponse>> GetDoctorSchedulesAsync(Guid doctorId, DateTime date)
         {
             var schedules = await _scheduleRepository.FindAsync(
@@ -71,7 +110,8 @@ namespace MediConnect.Application.Services
                     ScheduleDate = s.ScheduleDate,
                     StartTime = s.StartTime,
                     EndTime = s.EndTime,
-                    MaxAppointments = s.MaxAppointments
+                    MaxAppointments = s.MaxAppointments,
+                    IsCancelled=s.IsCancelled
                 }).ToList();
         }
     }

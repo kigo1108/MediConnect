@@ -13,5 +13,7 @@ namespace MediConnect.Application.DTOs
         public string? DoctorName { get; set; }
         public DateTime AppointmentDate { get; set; }
         public Guid AppointmentId { get; set; }
+        public int? QueueNumber { get; set; }
+        public string Status { get; set; }
     }
 }

@@ -36,7 +36,7 @@ namespace MediConnect.Application.Services
 
         public async Task<List<MedicineResponse>> GetallMedicine()
         {
-            var medicines =await _medicineRepository.FindAsync(m => m.IsActive==true);
+            var medicines =await _medicineRepository.GetAllAsync();
             if (medicines == null || !medicines.Any())
             {
                 throw new KeyNotFoundException("Không tìm thấy thuốc nào trong hệ thống.");
@@ -47,7 +47,8 @@ namespace MediConnect.Application.Services
                 Name = m.Name,
                 UnitPrice = m.UnitPrice,
                 StockQuantity = m.StockQuantity,
-                Unit = m.Unit
+                Unit = m.Unit,
+                IsActive =m.IsActive
             }).ToList();
         }
 
