@@ -22,7 +22,7 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository,IUnitOfWork unitOfWork, 
+        public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork,
             IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository, IGenericRepository<Invoice> invoiceRepository,
             IGenericRepository<Medicine> medicineRepository, IGenericRepository<PrescriptionDetail> predtailRepository, IGenericRepository<MedicalRecordAttachment> medicalRecordAttachmentRepository)
         {
@@ -142,15 +142,15 @@ namespace MediConnect.Application.Services
 
                 };
             }
-            catch (Exception) 
+            catch (Exception)
             {
                 await _unitOfWork.RollBackTransactionAsync();
                 throw;
             }
         }
-            
 
-        
+
+
 
 
         public async Task<List<DoctorResponse>> GetAllDoctorsAsync()
@@ -192,7 +192,7 @@ namespace MediConnect.Application.Services
         {
             var medicalRecord = await _medicalRecordRepository.GetByIdAsync(request.Id);
             if (medicalRecord == null) throw new KeyNotFoundException("Không tìm thấy bệnh án này trong hệ thống!");
-            if (medicalRecord.Status !=RecordStatus.Draft) throw new InvalidOperationException("Chỉ được phép sửa bệnh án ở trạng thái nháp");
+            if (medicalRecord.Status != RecordStatus.Draft) throw new InvalidOperationException("Chỉ được phép sửa bệnh án ở trạng thái nháp");
             var doctor = await _doctorRepository.GetByIdAsync(doctorId);
             if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
             medicalRecord.UpdateDiagnosis(doctor.FullName, request.Diagnosis, request.Prescription);
@@ -202,7 +202,7 @@ namespace MediConnect.Application.Services
 
         public async Task<List<object>> GetPatientHistorySummaryAsync(Guid patientId)
         {
-            var appointments =await  _appointmentRepository.FindAsync(
+            var appointments = await _appointmentRepository.FindAsync(
                 a => a.PatientId == patientId && a.Status == AppointmentStatus.Completed,
                 a => a.MedicalRecord
             );
@@ -264,23 +264,59 @@ namespace MediConnect.Application.Services
             return response;
         }
 
-        public async Task<List<MedicalResponse>> GetDraftMedicalRecordsAsync(Guid doctorId)
+        public async Task<List<MedicalResponse>> GetMedicalRecordsByStatusAsync(Guid doctorId, bool isDraft)
         {
+            var targetStatus = isDraft ? RecordStatus.Draft : RecordStatus.Completed;
+
+            // 1. Nạp thêm các bảng liên quan (Medicines và Attachments)
             var records = await _medicalRecordRepository.FindAsync(
-                r => r.Status == RecordStatus.Draft && r.Appointment.DoctorId == doctorId,
+                r => r.Status == targetStatus && r.Appointment.DoctorId == doctorId,
                 r => r.Appointment,
-                r => r.Appointment.Patient
+                r => r.Appointment.Patient,
+                r => r.PrescriptionDetails, // Nạp chi tiết đơn thuốc
+                r => r.RecordAttachment      // Nạp ảnh đính kèm
             );
-            return records.Select(r => new MedicalResponse
+
+            var responseList = new List<MedicalResponse>();
+
+            foreach (var r in records)
             {
-                id = r.Id,
-                AppointmentId = r.AppointmentId,
-                DoctorName = r.DoctorName,
-                PatientName = r.Appointment.Patient.FullName,
-                Symptoms = r.Symptoms,
-                Diagnosis = r.Diagnosis,
-                RecordStatus = r.Status
-            }).ToList();
+                var response = new MedicalResponse
+                {
+                    id = r.Id,
+                    AppointmentId = r.AppointmentId,
+                    DoctorName = r.DoctorName,
+                    PatientName = r.Appointment.Patient?.FullName ?? "N/A",
+                    Symptoms = r.Symptoms,
+                    Diagnosis = r.Diagnosis,
+                    RecordStatus = r.Status,
+                    // Map danh sách ảnh
+                    Attachments = r.RecordAttachment.Select(a => new MedicalResponse.AttachmentItemResponse
+                    {
+                        FileUrl = a.FileUrl,
+                        Description = a.Description
+                    }).ToList()
+                };
+
+                // 2. Lấy tên thuốc từ MedicineRepository cho từng bệnh án
+                if (r.PrescriptionDetails != null)
+                {
+                    foreach (var detail in r.PrescriptionDetails)
+                    {
+                        var medicine = await _medicineRepository.GetByIdAsync(detail.MedicineId);
+                        response.Medicines.Add(new MedicalResponse.MedicineItemResponse
+                        {
+                            MedicineName = medicine?.Name ?? "Thuốc không xác định",
+                            Quantity = detail.Quantity,
+                            Instructions = detail.Instructions
+                        });
+                    }
+                }
+
+                responseList.Add(response);
+            }
+
+            return responseList;
         }
     }
-}
+    }

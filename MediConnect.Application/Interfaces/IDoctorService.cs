@@ -17,7 +17,7 @@ namespace MediConnect.Application.Interfaces
         Task<bool> UpdateMedicalRecordAsync(Guid doctorId, UpdateMedicalRecord request);
         Task<List<object>> GetPatientHistorySummaryAsync(Guid patientId);
         Task<GetMedicalRecordReponse> GetMedicalRecordDetailForDoctorAsync(Guid medicalRecordId);
-        Task<List<MedicalResponse>> GetDraftMedicalRecordsAsync(Guid doctorId);
+        Task<List<MedicalResponse>> GetMedicalRecordsByStatusAsync(Guid doctorId, bool isDraft);
 
 
 

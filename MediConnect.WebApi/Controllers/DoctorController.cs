@@ -178,15 +178,15 @@ namespace MediConnect.WebApi.Controllers
         /// <summary>
         /// Lấy danh sách bệnh án đang lưu nháp (chưa khóa) của bác sĩ
         /// </summary>
-        [HttpGet("Draft_Records")]
+        [HttpGet("Get_Record")]
         [Authorize(Roles = AppRoles.Doctor)]
-        public async Task<IActionResult> GetDraftRecords()
+        public async Task<IActionResult> GetRecord(bool isDraft)
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
 
             Guid doctorId = Guid.Parse(userIdString);
-            var data = await _doctorService.GetDraftMedicalRecordsAsync(doctorId);
+            var data = await _doctorService.GetMedicalRecordsByStatusAsync(doctorId, isDraft);
 
             return Ok(new { Success = true, Data = data });
         }
