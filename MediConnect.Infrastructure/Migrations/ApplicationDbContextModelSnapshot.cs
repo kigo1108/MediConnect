@@ -170,6 +170,8 @@ namespace MediConnect.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MedicalRecordId");
+
                     b.ToTable("Invoices");
                 });
 
@@ -396,6 +398,17 @@ namespace MediConnect.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("MediConnect.Domain.Entities.Invoice", b =>
+                {
+                    b.HasOne("MediConnect.Domain.Entities.MedicalRecord", "MedicalrRecord")
+                        .WithMany()
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MedicalrRecord");
                 });
 
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>

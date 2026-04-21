@@ -36,5 +36,23 @@ namespace MediConnect.WebApi.Controllers
             var result = await _invoiceService.ConfirmPaymentAsync(id);
             return Ok(new { Success = result, Message = result ? "Đã thanh toán" : "Lỗi" });
         }
+        // 1. API cho Bệnh nhân nhấn "Thanh toán"
+        [HttpPost("request-payment/{invoiceId}")]
+        public async Task<IActionResult> RequestPayment(Guid invoiceId)
+        {
+            var result = await _invoiceService.RequestPaymentAsync(invoiceId);
+            if (!result) return BadRequest(new { Success = false, Message = "Lỗi khi gửi yêu cầu." });
+
+            return Ok(new { Success = true, Message = "Đã gửi yêu cầu thanh toán tới thu ngân!" });
+        }
+
+        // 2. API cho Admin/Thu ngân xem danh sách chờ
+        [HttpGet("pending-invoices")]
+        [Authorize(Roles = AppRoles.Admin)] // Chỉ Admin mới được xem
+        public async Task<IActionResult> GetPendingInvoices()
+        {
+            var data = await _invoiceService.GetPendingInvoicesAsync();
+            return Ok(new { Success = true, Data = data });
+        }
     }
 }

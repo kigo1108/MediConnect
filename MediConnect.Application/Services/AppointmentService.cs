@@ -230,7 +230,7 @@ namespace MediConnect.Application.Services
         public async Task<List<MedicalHistoryResponse>> GetPatientMedicalHistoryAsync(Guid patientId)
         {
             var historys= await _appointmentRepository.FindAsync(
-                t => t.PatientId == patientId && t.Status == AppointmentStatus.Completed, // Chỉ lấy những lịch hẹn đã cxong
+                t => t.PatientId == patientId && t.MedicalRecord.Status == RecordStatus.Completed, // Chỉ lấy những lịch hẹn đã cxong
                 t => t.Department,
                 t => t.Doctor,
                 t => t.MedicalRecord

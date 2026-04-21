@@ -25,7 +25,7 @@ namespace MediConnect.Application.Services
 
         public async Task<GetMedicalRecordReponse> GetMedicalRecordAsync(Guid id,Guid MedicalRecordId)
         {
-            var records = await _medicalRecordRepository.FindAsync(m => m.Id == MedicalRecordId,
+            var records = await _medicalRecordRepository.FindAsync(m => m.Id == MedicalRecordId && m.Status == RecordStatus.Completed,
             m => m.Appointment,
             m => m.Appointment.Patient,
             m => m.PrescriptionDetails,

@@ -9,5 +9,7 @@ namespace MediConnect.Application.Interfaces
     {
         Task<List<InvoiceResponse>> GetInvoicesByPatientAsync(Guid patientId, bool onlyUnpaid = false);
         Task<bool> ConfirmPaymentAsync(Guid invoiceId);
+        Task<bool> RequestPaymentAsync(Guid invoiceId);
+        Task<List<InvoiceResponse>> GetPendingInvoicesAsync();
     }
 }

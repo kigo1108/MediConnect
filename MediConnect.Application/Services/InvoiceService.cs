@@ -67,5 +67,46 @@ namespace MediConnect.Application.Services
                 };
             }).OrderByDescending(i => i.CreatedAt).ToList();
         }
+
+      
+
+
+        // 1. Dành cho BỆNH NHÂN: Gửi yêu cầu thanh toán
+        public async Task<bool> RequestPaymentAsync(Guid invoiceId)
+        {
+            var invoice = await _invoiceRepository.GetByIdAsync(invoiceId);
+            if (invoice == null) return false;
+
+            // Chuyển trạng thái sang Pending
+            invoice.SetPending();
+
+            await _invoiceRepository.UpdateAsync(invoice);
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+        }
+
+         //2. Dành cho ADMIN / THU NGÂN: Lấy danh sách đang chờ duyệt
+        public async Task<List<InvoiceResponse>> GetPendingInvoicesAsync()
+        {
+            // Lọc trực tiếp những hóa đơn có chữ "Pending"
+            var pendingInvoices = await _invoiceRepository.FindAsync(
+                i => i.PaymentStatus == "Pending",
+                i => i.MedicalrRecord,
+                i => i.MedicalrRecord.Appointment,
+                i => i.MedicalrRecord.Appointment.Patient
+            );
+
+            return pendingInvoices.Select(i => new InvoiceResponse
+            {
+                Id = i.Id,
+                MedicalRecordId = i.MedicalRecordId,
+                PatientName = i.MedicalrRecord.Appointment.Patient.FullName,
+                ConsultationFee = i.ConsultationFee,
+                MedicineFee = i.MedicineFee,
+                SubclinicalFee = i.SubclinicalFee,
+                IsPaid = i.PaymentStatus, // Sẽ mang giá trị "Pending"
+                CreatedAt = i.MedicalrRecord.CreatedAt // Lấy ngày tạo từ MedicalRecord để xếp theo thứ tự yêu cầu
+            }).OrderBy(i => i.CreatedAt).ToList(); // Xếp ai yêu cầu trước thì lên đầu
+        }
     }
     }
