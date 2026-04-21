@@ -242,6 +242,7 @@ namespace MediConnect.Application.Services
                     AppointmentId = h.Id,
                     AppointmentDate = h.AppointmentDate,
                     DepartmentName = h.Department?.Name ?? "Khoa đã xóa",
+                    MedicalRecordId = h.MedicalRecord != null ? h.MedicalRecord.Id : Guid.Empty,
                     DoctorName = h.Doctor != null ? h.Doctor.FullName : "chưa xắp xếp",
                     Symptoms = h.MedicalRecord != null ? h.MedicalRecord.Symptoms : "N/A",
                     Diagnosis = h.MedicalRecord != null ? h.MedicalRecord.Diagnosis : "N/A",

@@ -25,13 +25,13 @@ namespace MediConnect.Application.Services
 
         public async Task<GetMedicalRecordReponse> GetMedicalRecordAsync(Guid id,Guid MedicalRecordId)
         {
-            var records = _medicalRecordRepository.FindAsync(m => m.Id == MedicalRecordId,
+            var records = await _medicalRecordRepository.FindAsync(m => m.Id == MedicalRecordId,
             m => m.Appointment,
             m => m.Appointment.Patient,
             m => m.PrescriptionDetails,
             m => m.RecordAttachment);
 
-            var record = records.Result.FirstOrDefault();
+            var record = records.FirstOrDefault();
             if (record == null)
             {
                 throw new KeyNotFoundException("Không tìm thấy Bệnh án này!");

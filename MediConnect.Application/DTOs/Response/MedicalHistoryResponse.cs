@@ -8,6 +8,7 @@ namespace MediConnect.Application.DTOs.Response
     {
         public Guid AppointmentId { get; set; }
         public DateTime AppointmentDate { get; set; }
+        public Guid MedicalRecordId { get; set; }
         public string? DepartmentName { get; set; }
         public string? DoctorName { get; set; }
         public string? Symptoms { get; set; }

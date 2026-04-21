@@ -99,7 +99,7 @@ namespace MediConnect.WebApi.Controllers
             }
             Guid currentPatientId = Guid.Parse(userIdString);
             var history = await _appointmentService.GetPatientMedicalHistoryAsync(currentPatientId);
-            if (!history.Any()) throw new ArgumentException("bạn chưa có lịch sử khám nào trong hệ thống");
+            //if (!history.Any()) throw new ArgumentException("bạn chưa có lịch sử khám nào trong hệ thống");
             return Ok(new
             {
                 Success = true,
