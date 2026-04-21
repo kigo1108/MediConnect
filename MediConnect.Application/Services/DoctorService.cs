@@ -200,6 +200,87 @@ namespace MediConnect.Application.Services
             return true;
         }
 
-        
+        public async Task<List<object>> GetPatientHistorySummaryAsync(Guid patientId)
+        {
+            var appointments =await  _appointmentRepository.FindAsync(
+                a => a.PatientId == patientId && a.Status == AppointmentStatus.Completed,
+                a => a.MedicalRecord
+            );
+            return appointments
+                .Where(a => a.MedicalRecord != null)
+                .OrderByDescending(a => a.AppointmentDate)
+                .Select(a => new
+                {
+                    MedicalRecordId = a.MedicalRecord.Id,
+                    Date = a.AppointmentDate,
+                    DoctorName = a.MedicalRecord.DoctorName,
+                    Diagnosis = a.MedicalRecord.Diagnosis
+                })
+                .ToList<object>();
+        }
+
+        public async Task<GetMedicalRecordReponse> GetMedicalRecordDetailForDoctorAsync(Guid medicalRecordId)
+        {
+            var records = await _medicalRecordRepository.FindAsync(m => m.Id == medicalRecordId,
+                m => m.Appointment,
+                m => m.Appointment.Patient,
+                m => m.PrescriptionDetails,
+                m => m.RecordAttachment);
+
+            var record = records.FirstOrDefault();
+            if (record == null) throw new KeyNotFoundException("Không tìm thấy Bệnh án này!");
+
+            // ĐÃ BỎ DÒNG CHECK QUYỀN PATIENT ID Ở ĐÂY ĐỂ BÁC SĨ XEM ĐƯỢC
+
+            var response = new GetMedicalRecordReponse
+            {
+                DoctorName = record.DoctorName,
+                PatientName = record.Appointment.Patient.FullName,
+                Date = record.CreatedAt,
+                Symptoms = record.Symptoms,
+                Diagnosis = record.Diagnosis,
+                Attachments = record.RecordAttachment.Select(a => new GetMedicalRecordReponse.MedicalRecordAttachmentRequest
+                {
+                    FileUrl = a.FileUrl,
+                    Description = a.Description
+                }).ToList(),
+                Medicines = new List<GetMedicalRecordReponse.PrescriptionItemRequest>()
+            };
+
+            if (record.PrescriptionDetails != null && record.PrescriptionDetails.Any())
+            {
+                foreach (var detail in record.PrescriptionDetails)
+                {
+                    var medicine = await _medicineRepository.GetByIdAsync(detail.MedicineId);
+                    response.Medicines.Add(new GetMedicalRecordReponse.PrescriptionItemRequest
+                    {
+                        MedicineName = medicine != null ? medicine.Name : "Thuốc không xác định",
+                        Quantity = detail.Quantity,
+                        Instructions = detail.Instructions,
+                        TotalPrice = detail.TotalPrice.ToString("N0") + " VNĐ"
+                    });
+                }
+            }
+            return response;
+        }
+
+        public async Task<List<MedicalResponse>> GetDraftMedicalRecordsAsync(Guid doctorId)
+        {
+            var records = await _medicalRecordRepository.FindAsync(
+                r => r.Status == RecordStatus.Draft && r.Appointment.DoctorId == doctorId,
+                r => r.Appointment,
+                r => r.Appointment.Patient
+            );
+            return records.Select(r => new MedicalResponse
+            {
+                id = r.Id,
+                AppointmentId = r.AppointmentId,
+                DoctorName = r.DoctorName,
+                PatientName = r.Appointment.Patient.FullName,
+                Symptoms = r.Symptoms,
+                Diagnosis = r.Diagnosis,
+                RecordStatus = r.Status
+            }).ToList();
+        }
     }
 }

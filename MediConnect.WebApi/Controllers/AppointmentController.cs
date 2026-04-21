@@ -127,5 +127,15 @@ namespace MediConnect.WebApi.Controllers
                 Message = "Đổi lịch khám thành công!"
             });
         }
+
+        /// <summary>
+        /// hàm lấy thông tin 1 appointment cụ thể
+        /// </summary>
+        [HttpGet("GetById/{id}")]
+        public async Task<IActionResult> GetAppointmentById(Guid id)
+        {
+            var data = await _appointmentService.GetAppointmentByIdAsync(id);
+            return Ok(new { Success = true, Data = data });
+        }
     }
 }

@@ -5,6 +5,8 @@ using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
+    [ApiController]
+    [Route("api/[controller]")]
     public class PatientController : ControllerBase
     {
         private readonly IPatientService _patientService;
@@ -59,7 +61,7 @@ namespace MediConnect.WebApi.Controllers
         ///lấy thông tin bệnh án cũ của bản thân
         ///</summary>   
         [HttpPost("my-medical-records")]
-        public Task<IActionResult> GetMyMedicalRecords([FromBody] Guid MedicalRecordID)
+        public Task<IActionResult> GetMyMedicalRecords(Guid MedicalRecordID)
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdString))

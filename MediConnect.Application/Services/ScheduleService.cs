@@ -53,7 +53,7 @@ namespace MediConnect.Application.Services
             // 2. THUẬT TOÁN CHỐNG TRÙNG GIỜ (Overlapping Time Algorithm)
             // Lấy tất cả các ca của bác sĩ này trong CÙNG NGÀY hôm đó
             var existingSchedules = await _scheduleRepository.FindAsync(
-                s => s.DoctorId == request.DoctorId && s.ScheduleDate == request.ScheduleDate.Date);
+                s => s.DoctorId == request.DoctorId && s.ScheduleDate == request.ScheduleDate.Date && !s.IsCancelled);
             bool isOverLapping = existingSchedules.Any(s =>request.StartTime < s.EndTime && request.EndTime>s.StartTime);
             if (isOverLapping)
             {
@@ -90,28 +90,36 @@ namespace MediConnect.Application.Services
             };
         }
 
-        public async Task<List<ScheduleResponse>> GetDoctorSchedulesAsync(Guid doctorId, DateTime date)
+        public async Task<List<ScheduleResponse>> GetDoctorSchedulesAsync(Guid doctorId, DateTime date, bool includeCancelled = false)
         {
             var schedules = await _scheduleRepository.FindAsync(
-                s=> s.DoctorId == doctorId &&s.ScheduleDate == date.Date,
-                s=> s.Doctor);
+                s => s.DoctorId == doctorId && s.ScheduleDate == date.Date,
+                s => s.Doctor);
 
             if (!schedules.Any())
             {
                 throw new KeyNotFoundException("Không tìm thấy lịch làm việc nào cho bác sĩ này vào ngày đã chọn !");
             }
-            return schedules
-                .OrderBy(s =>s.StartTime)
+
+            // Lọc bỏ các lịch đã hủy nếu includeCancelled = false
+            var filteredSchedules = schedules.AsEnumerable();
+            if (!includeCancelled)
+            {
+                filteredSchedules = filteredSchedules.Where(s => !s.IsCancelled);
+            }
+
+            return filteredSchedules
+                .OrderBy(s => s.StartTime)
                 .Select(s => new ScheduleResponse
                 {
                     Id = s.Id,
                     DoctorId = s.DoctorId,
-                    DoctorName = s.Doctor != null ? s.Doctor.FullName : "N?A",
+                    DoctorName = s.Doctor != null ? s.Doctor.FullName : "N/A",
                     ScheduleDate = s.ScheduleDate,
                     StartTime = s.StartTime,
                     EndTime = s.EndTime,
                     MaxAppointments = s.MaxAppointments,
-                    IsCancelled=s.IsCancelled
+                    IsCancelled = s.IsCancelled
                 }).ToList();
         }
     }

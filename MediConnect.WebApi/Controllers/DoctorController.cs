@@ -150,5 +150,45 @@ namespace MediConnect.WebApi.Controllers
                 Message = "Khóa bệnh án thành công"
             });
         }
+
+        /// <summary>
+        /// bản tóm tắt lịch sử khám bệnh của bệnh nhân, bao gồm các lần khám gần đây, chẩn đoán chính, và các ghi chú quan trọng khác
+        /// </summary> 
+        [HttpGet("patient-history-summary/{patientId}")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> GetPatientHistorySummary(Guid patientId)
+        {
+            var summary = await _doctorService.GetPatientHistorySummaryAsync(patientId);
+            return Ok(new { Success = true, Data = summary });
+        }
+
+
+        ///<summary>
+        ///chi tiết bệnh án, bao gồm thông tin về triệu chứng, chẩn đoán, đơn thuốc, và các tài liệu đính kèm liên quan đến lần khám cụ thể đó
+        ///</summary>
+        [HttpGet("medical-record-detail/{recordId}")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> GetMedicalRecordDetail(Guid recordId)
+        {
+            // Sử dụng chung DTO trả về với Patient
+            var detail = await _doctorService.GetMedicalRecordDetailForDoctorAsync(recordId);
+            return Ok(new { Success = true, Data = detail });
+        }
+
+        /// <summary>
+        /// Lấy danh sách bệnh án đang lưu nháp (chưa khóa) của bác sĩ
+        /// </summary>
+        [HttpGet("Draft_Records")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> GetDraftRecords()
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
+
+            Guid doctorId = Guid.Parse(userIdString);
+            var data = await _doctorService.GetDraftMedicalRecordsAsync(doctorId);
+
+            return Ok(new { Success = true, Data = data });
+        }
     }
 }

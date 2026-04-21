@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Security.Claims;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace MediConnect.Application.Services
@@ -203,7 +204,8 @@ namespace MediConnect.Application.Services
                 t => t.DoctorId == doctorId
                 && t.AppointmentDate >= today
                 && t.AppointmentDate < tomorrow
-                && t.QueueNumber.HasValue, // Chỉ lấy những bệnh nhân đã Check-in (có số thứ tự)
+                && t.QueueNumber.HasValue
+                && t.Status == AppointmentStatus.CheckedIn, // Chỉ lấy những bệnh nhân đã Check-in (có số thứ tự)
                 t => t.Patient
                 );
             if(waitingPatients == null || !waitingPatients.Any())
@@ -224,6 +226,7 @@ namespace MediConnect.Application.Services
             return response;
         }
 
+        // Hàm lấy lịch sử khám bệnh của một bệnh nhân
         public async Task<List<MedicalHistoryResponse>> GetPatientMedicalHistoryAsync(Guid patientId)
         {
             var historys= await _appointmentRepository.FindAsync(
@@ -293,6 +296,31 @@ namespace MediConnect.Application.Services
             await _unitOfWork.SaveChangesAsync();
 
             return true;
+        }
+
+        // Hàm lấy chi tiết một lịch hẹn cụ thể (có thể dùng cho cả bệnh nhân và bác sĩ)
+        public async Task<AppointmentReponse> GetAppointmentByIdAsync(Guid appointmentId)
+        {
+            var appointments = await _appointmentRepository.FindAsync(
+                t => t.Id == appointmentId,
+                t => t.Patient,
+                t => t.Department,
+                t => t.Doctor);
+
+            var appointment = appointments.FirstOrDefault();
+
+            if (appointment == null) throw new KeyNotFoundException("Không tìm thấy lịch hẹn này.");
+
+            return new AppointmentReponse
+            {
+                AppointmentId = appointment.Id,
+                PatientId = appointment.PatientId,
+                PatientName = appointment.Patient?.FullName ?? "N/A",
+                DoctorName = appointment.Doctor?.FullName ?? "N/A",
+                DepartmentName = appointment.Department?.Name ?? "N/A",
+                AppointmentDate = appointment.AppointmentDate,
+                Status = appointment.Status
+            };
         }
     }
     }

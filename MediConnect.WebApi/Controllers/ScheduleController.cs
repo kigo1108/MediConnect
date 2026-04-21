@@ -3,6 +3,7 @@ using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
@@ -16,13 +17,44 @@ namespace MediConnect.WebApi.Controllers
             _scheduleService = scheduleService;
         }
 
-        ///<summary>
-        ///Xem lịch làm việc của một Bác sĩ trong một ngày cụ thể (Bệnh nhân dùng)
-        ///</summary>
+        /// <summary>
+        /// 1. Dành cho BỆNH NHÂN: Xem lịch hoạt động của 1 bác sĩ cụ thể
+        /// </summary>
         [HttpGet("Get_Doctor_Schedule")]
         public async Task<IActionResult> GetDoctorSchedules(Guid doctorId, [FromQuery] DateTime date)
         {
-            var schedules = await _scheduleService.GetDoctorSchedulesAsync(doctorId, date);
+            // Luôn truyền false vì bệnh nhân không cần thấy ca đã hủy
+            var schedules = await _scheduleService.GetDoctorSchedulesAsync(doctorId, date, includeCancelled: false);
+            return Ok(new { Success = true, Data = schedules });
+        }
+
+        /// <summary>
+        /// 2. Dành cho ADMIN: Quản lý toàn bộ lịch (kể cả ca đã hủy)
+        /// </summary>
+        [HttpGet("Admin_Get_Schedules")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> AdminGetSchedules(Guid doctorId, [FromQuery] DateTime date)
+        {
+            // Truyền true để Admin theo dõi được lịch sử các ca đã hủy
+            var schedules = await _scheduleService.GetDoctorSchedulesAsync(doctorId, date, includeCancelled: true);
+            return Ok(new { Success = true, Data = schedules });
+        }
+
+        /// <summary>
+        /// 3. Dành cho BÁC SĨ: Tự xem lịch trực của chính mình
+        /// </summary>
+        [HttpGet("My_Schedules")]
+        [Authorize(Roles = AppRoles.Doctor)]
+        public async Task<IActionResult> GetMySchedules([FromQuery] DateTime date)
+        {
+            // Tự lấy ID từ Token để đảm bảo tính an toàn (Bác sĩ không thể xem lịch người khác qua ID trên URL)
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
+
+            Guid myDoctorId = Guid.Parse(userIdString);
+
+            // Bác sĩ thường cũng chỉ cần xem lịch hoạt động, hoặc bạn có thể để true tùy nhu cầu
+            var schedules = await _scheduleService.GetDoctorSchedulesAsync(myDoctorId, date, includeCancelled: false);
             return Ok(new { Success = true, Data = schedules });
         }
 

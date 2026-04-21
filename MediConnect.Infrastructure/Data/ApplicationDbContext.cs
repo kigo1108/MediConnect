@@ -24,6 +24,7 @@ namespace MediConnect.Infrastructure.Data
         }
         public DbSet<Medicine> Medicines { get; set; }
         public DbSet<PrescriptionDetail> PrescriptionDetails { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder); 

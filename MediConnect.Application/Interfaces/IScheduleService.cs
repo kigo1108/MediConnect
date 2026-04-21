@@ -11,7 +11,7 @@ namespace MediConnect.Application.Interfaces
         Task<Guid> CreateScheduleAsync(CreateScheduleRequest request);
 
         // Bệnh nhân dùng hàm này để xem hôm nay bác sĩ có mấy ca rảnh
-        Task<List<ScheduleResponse>> GetDoctorSchedulesAsync(Guid doctorId, DateTime date);
+        Task<List<ScheduleResponse>> GetDoctorSchedulesAsync(Guid doctorId, DateTime date, bool includeCancelled = false);
         Task<bool> CancelScheduleAsync(Guid scheduleId);
         Task<ScheduleResponse> UpdateScheduleAsync(Guid ScheduleId, UpdateScheduleRequest request);
     }

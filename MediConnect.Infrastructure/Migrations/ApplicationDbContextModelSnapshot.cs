@@ -143,6 +143,36 @@ namespace MediConnect.Infrastructure.Migrations
                     b.ToTable("DoctorSchedules");
                 });
 
+            modelBuilder.Entity("MediConnect.Domain.Entities.Invoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("ConsultationFee")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<Guid>("MedicalRecordId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("MedicineFee")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<decimal>("SubclinicalFee")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Invoices");
+                });
+
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
                 {
                     b.Property<Guid>("Id")
