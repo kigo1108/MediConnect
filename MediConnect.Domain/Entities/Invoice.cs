@@ -24,5 +24,10 @@ namespace MediConnect.Domain.Entities
         SubclinicalFee = subclinicalFee;
         TotalAmount = consultationFee + medicineFee + subclinicalFee; // Tính tổng tiền
     }
-}
+
+    public void MarkAsPaid()
+    {
+        PaymentStatus = "Paid";
+        }
+    }
 }

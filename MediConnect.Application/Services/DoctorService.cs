@@ -113,7 +113,7 @@ namespace MediConnect.Application.Services
 
                 // Tạo hóa đơn và lưu xuống database
                 var invoice = new Invoice(
-                    appointment.Id,
+                    medicalRecord.Id,
                     consultationFee,
                     totalPrescriptionPrice,
                     subclinicalFee

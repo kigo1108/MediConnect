@@ -1,0 +1,71 @@
+﻿using MediConnect.Application.DTOs.Response;
+using MediConnect.Application.Interfaces;
+using MediConnect.Domain.Entities;
+using System;
+using System.Collections.Generic;
+using System.Net.WebSockets;
+using System.Text;
+
+namespace MediConnect.Application.Services
+{
+    public class InvoiceService : IInvoiceService
+    {
+        private readonly IGenericRepository<Invoice> _invoiceRepository;
+        private readonly IGenericRepository<MedicalRecord> _medicalRecordRepository;
+        private readonly IUnitOfWork _unitOfWork;
+
+        public InvoiceService(IGenericRepository<Invoice> invoiceReposytory, IUnitOfWork unitOfWork, IGenericRepository<MedicalRecord> medicalRecordRepository)
+        {
+            _invoiceRepository = invoiceReposytory;
+            _medicalRecordRepository = medicalRecordRepository;
+            _unitOfWork = unitOfWork;
+        }
+
+        public async Task<bool> ConfirmPaymentAsync(Guid invoiceId)
+        {
+            var invoice = await _invoiceRepository.GetByIdAsync(invoiceId);
+            if (invoice == null) return false;
+
+            invoice.MarkAsPaid();
+
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<List<InvoiceResponse>> GetInvoicesByPatientAsync(Guid patientId, bool onlyUnpaid = false)
+        {
+            // 1. Tìm các MedicalRecords của bệnh nhân
+            var medicalRecords = await _medicalRecordRepository.FindAsync(
+                m => m.Appointment.PatientId == patientId,
+                m => m.Appointment,
+                m => m.Appointment.Patient
+            );
+
+            var recordIds = medicalRecords.Select(m => m.Id).ToList();
+
+            // 2. Lọc ngay từ Database dựa trên tham số truyền vào
+            var invoices = await _invoiceRepository.FindAsync(
+                i => recordIds.Contains(i.MedicalRecordId) && (!onlyUnpaid || i.PaymentStatus == "Unpaid")
+            );
+            return invoices.Select(i =>
+            {
+                // Tìm bệnh án tương ứng để lấy thông tin bệnh nhân và ngày tạo
+                var record = medicalRecords.FirstOrDefault(m => m.Id == i.MedicalRecordId);
+
+                return new InvoiceResponse
+                {
+                    Id = i.Id,
+                    MedicalRecordId = i.MedicalRecordId,
+                    // Kiểm tra null để tránh lỗi crash nếu không tìm thấy record
+                    PatientName = record?.Appointment?.Patient?.FullName ?? "N/A",
+                    ConsultationFee = i.ConsultationFee,
+                    MedicineFee = i.MedicineFee,
+                    SubclinicalFee = i.SubclinicalFee,
+                    // Gán trạng thái thanh toán từ Entity sang DTO
+                    IsPaid = i.PaymentStatus,
+                    CreatedAt = record?.CreatedAt ?? DateTime.MinValue
+                };
+            }).OrderByDescending(i => i.CreatedAt).ToList();
+        }
+    }
+    }
