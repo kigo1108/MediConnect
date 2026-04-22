@@ -90,6 +90,14 @@ namespace MediConnect.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("Avatar")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Biography")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<Guid>("DepartmentId")
                         .HasColumnType("char(36)");
 
@@ -98,6 +106,10 @@ namespace MediConnect.Infrastructure.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasColumnType("longtext");
 

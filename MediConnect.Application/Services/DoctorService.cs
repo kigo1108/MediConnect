@@ -318,5 +318,17 @@ namespace MediConnect.Application.Services
 
             return responseList;
         }
+
+
+        //hàm cập nhật thông tin cá nhân của bác sĩ, hiện tại chỉ cho phép cập nhật số điện thoại, ảnh đại diện và tiểu sử
+        public async Task<bool> UpdateDoctorProfileAsync(Guid doctorId, UpdateDoctorProfileRequest request)
+        {
+            var doctor = await _doctorRepository.GetByIdAsync(doctorId);
+            if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
+            doctor.UpdateProfile(request.PhoneNumber, request.Avatar, request.Biography);
+
+            await _doctorRepository.UpdateAsync(doctor);
+            return true;
+        }
     }
     }

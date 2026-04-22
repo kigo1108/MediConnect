@@ -190,5 +190,18 @@ namespace MediConnect.WebApi.Controllers
 
             return Ok(new { Success = true, Data = data });
         }
+
+        [Authorize(Roles = "Doctor")]
+        [HttpPut("Update_My_Profile")]
+        public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateDoctorProfileRequest request)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
+
+            Guid doctorId = Guid.Parse(userIdString);
+
+            var data = await _doctorService.UpdateDoctorProfileAsync(doctorId, request);
+            return Ok(new { Success = true, Data = data });
+        }
     }
 }

@@ -12,6 +12,10 @@ namespace MediConnect.Domain.Entities
         public string FullName { get; private set; }
         public string Specialty { get; private set; }
         public Guid DepartmentId { get; private set; }
+
+        public string PhoneNumber { get; set; } = string.Empty;
+        public string Avatar { get; set; } = string.Empty;
+        public string Biography { get; set; } = string.Empty;
         public virtual Department Department { get; set; }
         private Doctor() { }
         public Doctor(Guid id, string name,string doctorId, string specialty, Guid departmentId) 
@@ -33,6 +37,14 @@ namespace MediConnect.Domain.Entities
             if (departmentId == Guid.Empty) throw new ArgumentException("DepartmentId không hợp lệ.");
             Specialty = specialty;
             DepartmentId = departmentId;
+        }
+
+        public void UpdateProfile(string phoneNumber, string? avatar, string? biography)
+        {
+            if (string.IsNullOrEmpty(phoneNumber)) throw new ArgumentException("Số điện thoại không được để trống");
+            PhoneNumber = phoneNumber;
+            Avatar = avatar;
+            Biography = biography;
         }
     }
 }
