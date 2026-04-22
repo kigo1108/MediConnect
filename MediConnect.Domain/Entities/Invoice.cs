@@ -13,6 +13,7 @@ namespace MediConnect.Domain.Entities
         public Decimal MedicineFee { get; private set; }
         public Decimal SubclinicalFee { get; private set; }
         public Decimal TotalAmount { get; private set; }
+        public DateTime InvoiceDate { get; private set; }
         public string PaymentStatus { get; private set; } = "Unpaid"; // Ví dụ: "Unpaid", "Paid", "Refunded"
         public virtual MedicalRecord MedicalrRecord { get; private set; }
 
@@ -23,6 +24,7 @@ namespace MediConnect.Domain.Entities
             ConsultationFee = consultationFee;
             MedicineFee = medicineFee;
             SubclinicalFee = subclinicalFee;
+            InvoiceDate = DateTime.Now;
             TotalAmount = consultationFee + medicineFee + subclinicalFee; // Tính tổng tiền
         }
 

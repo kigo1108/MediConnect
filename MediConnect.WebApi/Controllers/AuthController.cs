@@ -66,5 +66,8 @@ namespace MediConnect.WebApi.Controllers
             var users = await _authService.GetAllUsersAsync(search);
             return Ok(new { Success = true, Data = users, Message = "lấy thành công!" });
         }
+
+
+        
     }
 }

@@ -12,6 +12,9 @@ namespace MediConnect.Application.Interfaces
          Task<bool> DeleteAsync(Guid id);
          Task AddAsync(T entity); 
          Task UpdateAsync(T entity);
+
+        Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
+        Task<decimal> SumAsync(Expression<Func<T, bool>> predicate, Expression<Func<T, decimal>> selector);
         Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate,
         params Expression<Func<T, object>>[] includes);
 

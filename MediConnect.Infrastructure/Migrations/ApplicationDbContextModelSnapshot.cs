@@ -152,6 +152,9 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Property<decimal>("ConsultationFee")
                         .HasColumnType("decimal(65,30)");
 
+                    b.Property<DateTime>("InvoiceDate")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<Guid>("MedicalRecordId")
                         .HasColumnType("char(36)");
 

@@ -66,5 +66,19 @@ namespace MediConnect.Infrastructure.Repositories
             // Cuối cùng mới nhét điều kiện lọc (WHERE) và kéo data lên
             return await query.Where(predicate).ToListAsync();
         }
+
+        public async Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null)
+        {
+            if (predicate == null)
+            {
+                return await _appdbContext.Set<T>().CountAsync();
+            }
+            return await _appdbContext.Set<T>().CountAsync(predicate);
+        }
+        public async Task<decimal> SumAsync(Expression<Func<T, bool>> predicate, Expression<Func<T, decimal>> selector)
+        {
+            // Nếu không có bản ghi nào khớp, SumAsync của EF Core mặc định trả về 0
+            return await _dbSet.Where(predicate).SumAsync(selector);
+        }
     }
     }
