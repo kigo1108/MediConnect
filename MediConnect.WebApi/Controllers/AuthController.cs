@@ -44,29 +44,6 @@ namespace MediConnect.WebApi.Controllers
             });
         }
 
-        //<summary>
-        /// Cấp Role cho người dùng (Chỉ Admin)
-        ///</summary>
-        [Authorize(Roles = AppRoles.Admin)]
-        [HttpPost("assign_role")]
-        public async Task<IActionResult> AssignRole([FromBody] AssignRoleRequest request)
-        {
-            await _authService.AssignRoleAndProfileAsync(request);
-            return Ok(new { Success = true, Message = "Cấp quyền thành công!" });
-        }
-
-
-        //<summary>
-        /// lấy danh sách User (Chỉ Admin)
-        ///</summary>
-        [Authorize(Roles = AppRoles.Admin)]
-        [HttpGet("get_users_for_assignment")]
-        public async Task<IActionResult> GetUsersForAssignment([FromQuery] string search="")
-        {
-            var users = await _authService.GetAllUsersAsync(search);
-            return Ok(new { Success = true, Data = users, Message = "lấy thành công!" });
-        }
-
 
         
     }

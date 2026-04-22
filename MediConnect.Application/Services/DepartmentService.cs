@@ -38,13 +38,14 @@ namespace MediConnect.Application.Services
 
         public async Task<List<DepartmentResponse>> GetAllDepartmentsAsync()
         {
-            var departments = await _departmentRepository.GetAllAsync();
+            var departments = await _departmentRepository.GetAllWithDeletedAsync();
 
             return departments.Select(d => new DepartmentResponse
             {
                 Id = d.Id,
                 Name = d.Name,
                 Description = d.Description,
+                IsDeleted = d.IsDeleted
             }).ToList();
         }
 
@@ -89,6 +90,21 @@ namespace MediConnect.Application.Services
             // 3. Lưu lại thay đổi (Tuyệt đối không dùng lệnh _repository.Remove ở đây)
             await _unitOfWork.SaveChangesAsync();
 
+            return true;
+        }
+
+        public async Task<bool> RestoreDepartmentAsync(Guid id)
+        {
+            var department = await _departmentRepository.GetByIdWithDeletedAsync(id);
+
+            if (department == null)
+            {
+                throw new KeyNotFoundException("Không tìm thấy Khoa để khôi phục!");
+            }
+
+            department.Restore();
+
+            await _unitOfWork.SaveChangesAsync();
             return true;
         }
     }

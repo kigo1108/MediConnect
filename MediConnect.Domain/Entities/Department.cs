@@ -29,6 +29,10 @@ namespace MediConnect.Domain.Entities
         {
             IsDeleted = true;
         }
+        public void Restore()
+        {
+            IsDeleted = false;
+        }
 
     }
 }

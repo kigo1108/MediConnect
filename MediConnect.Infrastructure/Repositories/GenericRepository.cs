@@ -50,6 +50,18 @@ namespace MediConnect.Infrastructure.Repositories
             _appdbContext.Set<T>().Update(entity);
            await _appdbContext.SaveChangesAsync();
         }
+        public async Task<T?> GetByIdWithDeletedAsync(Guid id)
+        {
+            // Chúng ta không dùng FindAsync được vì FindAsync không hỗ trợ IgnoreQueryFilters
+            // Phải dùng FirstOrDefaultAsync kèm Lambda
+            return await _dbSet.IgnoreQueryFilters()
+                               .FirstOrDefaultAsync(e => EF.Property<Guid>(e, "Id") == id);
+        }
+        public async Task<IEnumerable<T>> GetAllWithDeletedAsync()
+        {
+            // IgnoreQueryFilters sẽ vô hiệu hóa cái "lưới lọc" trong DbContext
+            return await _dbSet.IgnoreQueryFilters().ToListAsync();
+        }
         public async Task<IEnumerable<T>> FindAsync(
             Expression<Func<T, bool>> predicate,
             params Expression<Func<T, object>>[] includes)

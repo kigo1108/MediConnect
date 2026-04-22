@@ -1,5 +1,7 @@
-﻿using MediConnect.Application.DTOs.Response;
+﻿using MediConnect.Application.DTOs.Request;
+using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
+using MediConnect.Domain.Constants;
 using MediConnect.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -13,15 +15,19 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Appointment> _appointmentRepository;
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<Invoice> _invoiceRepository;
+        private readonly IGenericRepository<User> _userRepository;
+        private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IUnitOfWork _unitOfWork;
         public AdminService(IGenericRepository<Patient> patientRepository, IGenericRepository<Appointment> appointmentRepository, IGenericRepository<Doctor> doctorRepository,
-            IUnitOfWork unitOfWork, IGenericRepository<Invoice> invoiceRepository)
+            IUnitOfWork unitOfWork, IGenericRepository<Invoice> invoiceRepository, IGenericRepository<User> userRepository, IGenericRepository<Department> departmentRepository)
         {
             _patientRepository = patientRepository;
             _appointmentRepository = appointmentRepository;
             _doctorRepository = doctorRepository;
             _invoiceRepository = invoiceRepository;
             _unitOfWork = unitOfWork;
+            _userRepository = userRepository;
+            _departmentRepository = departmentRepository;
         }
 
         public async Task<DashboardStatsResponse> GetDashboardStatsAsync()
@@ -84,6 +90,60 @@ namespace MediConnect.Application.Services
             stats.TotalRevenue = await _invoiceRepository.SumAsync(i => i.PaymentStatus == "Paid", i => i.TotalAmount);
 
             return stats;
+
+        }
+        public async Task<bool> AssignRoleAndProfileAsync(AssignRoleRequest request)
+        {
+            var user = await _userRepository.GetByIdAsync(request.UserId);
+            if (user == null) throw new KeyNotFoundException("Người dùng không tìm thấy!");
+
+            // ✅ Validate trước khi thay đổi state
+            if (request.NewRole == AppRoles.Doctor)
+            {
+                if (request.DoctorProfile == null)
+                    throw new ArgumentException("Cần thông tin hồ sơ bác sĩ!");
+
+                var existingDoctor = await _doctorRepository.GetByIdAsync(request.UserId);
+                if (existingDoctor != null)
+                    throw new InvalidOperationException("Đã có hồ sơ bác sĩ!");
+
+                var department = await _departmentRepository.GetByIdAsync(request.DoctorProfile.DepartmentId);
+                if (department == null)
+                    throw new KeyNotFoundException("Khoa không tồn tại!");
+            }
+
+            // ✅ Chỉ thay đổi state sau khi tất cả validation pass
+            user.AssignRole(request.NewRole);
+            await _userRepository.UpdateAsync(user);
+
+            if (request.NewRole == AppRoles.Doctor)
+            {
+                var newDoctor = new Doctor(request.UserId, user.FullName,
+                    request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty,
+                    request.DoctorProfile.DepartmentId);
+                await _doctorRepository.AddAsync(newDoctor);
+            }
+
+            // ✅ Save once - Atomic
+            await _unitOfWork.SaveChangesAsync();
+
+            return true;
+        }
+
+
+
+        public async Task<List<UserResponse>> GetAllUsersAsync(string searchTerm = "")
+        {
+            var users = await _userRepository.FindAsync(u =>
+               string.IsNullOrEmpty(searchTerm) ||
+               u.FullName.Contains(searchTerm) ||
+               u.UserName.Contains(searchTerm));
+            return users.Select(u => new UserResponse
+            {
+                UserId = u.Id,
+                FullName = u.FullName,
+                UserName = u.UserName
+            }).ToList();
 
         }
     }

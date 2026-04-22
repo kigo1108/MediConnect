@@ -73,5 +73,16 @@ namespace MediConnect.WebApi.Controllers
                 Message = "Đã xóa Khoa thành công khỏi hệ thống!"
             });
         }
+        /// <summary>
+        ///  Hồi phục Khoa đã xóa (Chỉ Admin)
+        /// </summary>
+        /// <returns></returns>
+        [HttpPut("Restore_Department/{id}")]
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> RestoreDepartment(Guid id)
+        {
+            var result = await _departmentService.RestoreDepartmentAsync(id);
+            return Ok(new { Success = true, Message = "Khôi phục Khoa thành công!" });
+        }
     }
 }

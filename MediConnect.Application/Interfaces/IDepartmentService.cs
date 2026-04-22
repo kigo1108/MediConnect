@@ -12,5 +12,6 @@ namespace MediConnect.Application.Interfaces
         Task<Guid> CreateDepartmentAsync(CreateDepartmentRequest request);
         Task<bool> UpdateDepartmentAsync(UpdateDepartmentRequest request);
         Task<bool> DeleteDepartmentAsync(Guid id);
+        Task<bool> RestoreDepartmentAsync(Guid id);
     }
 }
