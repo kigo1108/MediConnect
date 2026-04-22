@@ -125,11 +125,11 @@ namespace MediConnect.Application.Services
 
             // ✅ Chỉ thay đổi state sau khi tất cả validation pass
             user.AssignRole(request.NewRole);
-            await _userRepository.AddAsync(user);
+            await _userRepository.UpdateAsync(user);
 
             if (request.NewRole == AppRoles.Doctor)
             {
-                var newDoctor = new Doctor(request.UserId, request.DoctorProfile.FullName,
+                var newDoctor = new Doctor(request.UserId, user.FullName,
                     request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty,
                     request.DoctorProfile.DepartmentId);
                 await _doctorRepository.AddAsync(newDoctor);
@@ -162,9 +162,12 @@ namespace MediConnect.Application.Services
         }
 
 
-        public async Task<List<UserResponse>> GetAllUsersAsync()
+        public async Task<List<UserResponse>> GetAllUsersAsync(string searchTerm="")
         {
-            var users = await _userRepository.GetAllAsync();
+            var users = await _userRepository.FindAsync(u =>
+               string.IsNullOrEmpty(searchTerm) ||
+               u.FullName.Contains(searchTerm) ||
+               u.UserName.Contains(searchTerm));
             return users.Select(u => new UserResponse
             {
                 UserId = u.Id,

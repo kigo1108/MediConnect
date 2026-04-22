@@ -15,7 +15,6 @@ namespace MediConnect.Application.DTOs.Request
     public class DoctorProfileDto
     {
         public string DoctorCode { get; set; } = string.Empty;
-        public string FullName { get; set; } = string.Empty;
         public string Specialty { get; set; } = string.Empty;
 
         public Guid DepartmentId { get; set; }

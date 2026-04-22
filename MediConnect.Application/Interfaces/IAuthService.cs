@@ -11,6 +11,6 @@ namespace MediConnect.Application.Interfaces
         Task<string> Login(string username, string password);
         Task<string> RegisterAsync(RegisterRequest request);
         Task<bool> AssignRoleAndProfileAsync(AssignRoleRequest request);
-        Task<List<UserResponse>> GetAllUsersAsync();
+        Task<List<UserResponse>> GetAllUsersAsync(string searchTerm ="");
     }
 }

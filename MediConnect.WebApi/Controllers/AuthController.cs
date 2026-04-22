@@ -61,12 +61,9 @@ namespace MediConnect.WebApi.Controllers
         ///</summary>
         [Authorize(Roles = AppRoles.Admin)]
         [HttpGet("get_users_for_assignment")]
-        public async Task<IActionResult> GetUsersForAssignment()
+        public async Task<IActionResult> GetUsersForAssignment([FromQuery] string search="")
         {
-            // Gọi Service lấy danh sách các user (có thể chỉ lấy ID, Email, FullName)
-            // Code ví dụ, bạn gọi Service của bạn ở đây:
-            var users = await _authService.GetAllUsersAsync();
-
+            var users = await _authService.GetAllUsersAsync(search);
             return Ok(new { Success = true, Data = users, Message = "lấy thành công!" });
         }
     }
