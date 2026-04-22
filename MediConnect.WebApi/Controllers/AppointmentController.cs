@@ -137,5 +137,24 @@ namespace MediConnect.WebApi.Controllers
             var data = await _appointmentService.GetAppointmentByIdAsync(id);
             return Ok(new { Success = true, Data = data });
         }
+
+        /// <summary>
+        /// Hủy lịch hẹn
+        /// </summary>
+        [HttpPut("Cancel/{appointmentId}")]
+        public async Task<IActionResult> CancelAppointment(Guid appointmentId)
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
+
+            Guid currentPatientId = Guid.Parse(userIdString);
+            await _appointmentService.CancelAppointmentAsync(currentPatientId, appointmentId);
+
+            return Ok(new
+            {
+                Success = true,
+                Message = "Đã hủy lịch khám thành công!"
+            });
+        }
     }
 }

@@ -6,6 +6,7 @@ using MediConnect.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -316,12 +317,24 @@ namespace MediConnect.Application.Services
             {
                 AppointmentId = appointment.Id,
                 PatientId = appointment.PatientId,
+                DoctorId = appointment.DoctorId,    
                 PatientName = appointment.Patient?.FullName ?? "N/A",
                 DoctorName = appointment.Doctor?.FullName ?? "N/A",
                 DepartmentName = appointment.Department?.Name ?? "N/A",
                 AppointmentDate = appointment.AppointmentDate,
                 Status = appointment.Status
             };
+        }
+
+        public async Task<bool> CancelAppointmentAsync(Guid patientId, Guid appointmentId)
+        {
+            var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
+            if (appointment == null) throw new KeyNotFoundException("Không tìm thấy lịch hẹn này.");
+            if (appointment.PatientId != patientId) throw new UnauthorizedAccessException("Bạn không có quyền hủy lịch của người khác!");
+            appointment.Cancel();
+            await _appointmentRepository.UpdateAsync(appointment);
+            await _unitOfWork.SaveChangesAsync();
+            return true;
         }
     }
     }
