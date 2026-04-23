@@ -48,7 +48,7 @@ namespace MediConnect.Infrastructure.Repositories
         public async Task UpdateAsync(T entity)
         {
             _appdbContext.Set<T>().Update(entity);
-           await _appdbContext.SaveChangesAsync();
+            await _appdbContext.SaveChangesAsync();
         }
         public async Task<T?> GetByIdWithDeletedAsync(Guid id)
         {
@@ -92,5 +92,19 @@ namespace MediConnect.Infrastructure.Repositories
             // Nếu không có bản ghi nào khớp, SumAsync của EF Core mặc định trả về 0
             return await _dbSet.Where(predicate).SumAsync(selector);
         }
+        public async Task<IEnumerable<T>> FindWithDeletedAsync(
+    Expression<Func<T, bool>> predicate,
+    params Expression<Func<T, object>>[] includes)
+        {
+            // 🔴 CHÌA KHÓA: IgnoreQueryFilters giúp bỏ qua filter IsDeleted
+            IQueryable<T> query = _dbSet.IgnoreQueryFilters();
+
+            foreach (var include in includes)
+            {
+                query = query.Include(include);
+            }
+
+            return await query.Where(predicate).ToListAsync();
+        }
     }
-    }
+}

@@ -169,7 +169,7 @@ namespace MediConnect.Application.Services
                 {
                     throw new InvalidOperationException($"Lỗi nghiệp vụ: Ca làm việc của Bác sĩ {doctor.FullName} vào thời gian bạn chọn đã đầy! Vui lòng chọn thời gian khác.");
                 }
-               
+
 
                 // Lưu vào database
                 var appointment = new Appointment
@@ -186,7 +186,7 @@ namespace MediConnect.Application.Services
                 await _unitOfWork.CommitTransactionAsync();
                 return appointment.Id;
             }
-            catch (Exception) 
+            catch (Exception)
             {
                 await _unitOfWork.RollBackTransactionAsync();
                 throw;
@@ -210,7 +210,7 @@ namespace MediConnect.Application.Services
                 t => t.Patient
                 );
             var response = waitingPatients
-                .OrderBy(t=> t.QueueNumber) // Sắp xếp theo thời gian hẹn để bác sĩ biết ai đến trước ai đến sau
+                .OrderBy(t => t.QueueNumber) // Sắp xếp theo thời gian hẹn để bác sĩ biết ai đến trước ai đến sau
                 .Select(a => new WaitingPatientResponse
                 {
                     AppointmentId = a.Id,
@@ -225,7 +225,7 @@ namespace MediConnect.Application.Services
         // Hàm lấy lịch sử khám bệnh của một bệnh nhân
         public async Task<List<MedicalHistoryResponse>> GetPatientMedicalHistoryAsync(Guid patientId)
         {
-            var historys= await _appointmentRepository.FindAsync(
+            var historys = await _appointmentRepository.FindWithDeletedAsync(
                 t => t.PatientId == patientId && t.MedicalRecord.Status == RecordStatus.Completed, // Chỉ lấy những lịch hẹn đã cxong
                 t => t.Department,
                 t => t.Doctor,
@@ -237,7 +237,9 @@ namespace MediConnect.Application.Services
                 {
                     AppointmentId = h.Id,
                     AppointmentDate = h.AppointmentDate,
-                    DepartmentName = h.Department?.Name ?? "Khoa đã xóa",
+                    DepartmentName = h.Department != null
+                ? (h.Department.IsDeleted ? $"{h.Department.Name} (Đã xóa)" : h.Department.Name)
+                : "Khoa không xác định",
                     MedicalRecordId = h.MedicalRecord != null ? h.MedicalRecord.Id : Guid.Empty,
                     DoctorName = h.Doctor != null ? h.Doctor.FullName : "chưa xắp xếp",
                     Symptoms = h.MedicalRecord != null ? h.MedicalRecord.Symptoms : "N/A",
@@ -257,7 +259,7 @@ namespace MediConnect.Application.Services
             if (request.NewAppointmentDate.Date < DateTime.UtcNow.Date)
                 throw new InvalidOperationException("Không thể đổi sang ngày trong quá khứ!");
 
-            
+
             if (request.NewAppointmentDate <= appointment.AppointmentDate)
                 throw new InvalidOperationException("Ngày mới phải sau ngày hiện tại!");
             // 2. Tách Ngày và Giờ MỚI
@@ -312,7 +314,7 @@ namespace MediConnect.Application.Services
             {
                 AppointmentId = appointment.Id,
                 PatientId = appointment.PatientId,
-                DoctorId = appointment.DoctorId,    
+                DoctorId = appointment.DoctorId,
                 PatientName = appointment.Patient?.FullName ?? "N/A",
                 DoctorName = appointment.Doctor?.FullName ?? "N/A",
                 DepartmentName = appointment.Department?.Name ?? "N/A",
@@ -332,4 +334,4 @@ namespace MediConnect.Application.Services
             return true;
         }
     }
-    }
+}
