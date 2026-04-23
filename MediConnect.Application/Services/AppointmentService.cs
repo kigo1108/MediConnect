@@ -209,11 +209,6 @@ namespace MediConnect.Application.Services
                 && t.Status == AppointmentStatus.CheckedIn, // Chỉ lấy những bệnh nhân đã Check-in (có số thứ tự)
                 t => t.Patient
                 );
-            if(waitingPatients == null || !waitingPatients.Any())
-            {
-                throw new KeyNotFoundException($"Không tìm thấy lịch hẹn nào cho bác sĩ với id: {doctorId}");
-            }
-
             var response = waitingPatients
                 .OrderBy(t=> t.QueueNumber) // Sắp xếp theo thời gian hẹn để bác sĩ biết ai đến trước ai đến sau
                 .Select(a => new WaitingPatientResponse

@@ -185,6 +185,7 @@ namespace MediConnect.Application.Services
             if (medicalRecord == null) throw new KeyNotFoundException("Không tìm thấy bệnh án này trong hệ thống!");
             if (medicalRecord.Status != RecordStatus.Draft) throw new InvalidOperationException("Chỉ được phép khóa bệnh án ở trạng thái nháp");
             medicalRecord.LockRecord();
+            await _medicalRecordRepository.UpdateAsync(medicalRecord);
             await _unitOfWork.SaveChangesAsync();
             return true;
         }
@@ -329,6 +330,19 @@ namespace MediConnect.Application.Services
 
             await _doctorRepository.UpdateAsync(doctor);
             return true;
+        }
+
+        public async Task<DoctorProfileResponse> GetMyProfileAsync(Guid doctorId)
+        {
+            var doctor = await _doctorRepository.GetByIdAsync(doctorId);
+            if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
+            return new DoctorProfileResponse
+            {
+                FullName = doctor.FullName,
+                Number = doctor.PhoneNumber,
+                Biography = doctor.Biography,
+                Avatar = doctor.Avatar,
+            };
         }
     }
     }

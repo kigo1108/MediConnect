@@ -138,7 +138,7 @@ namespace MediConnect.WebApi.Controllers
         /// đánh dấu hoàn thành bệnh án để không bị sửa đổi nữa
         /// </summary>
 
-        [HttpPost("Mark_comple_Medical_Record")]
+        [HttpPut("Mark_comple_Medical_Record")]
         [Authorize(Roles = AppRoles.Doctor)]
         public async Task<IActionResult> MarkCompleteMedicalRecord(Guid medicalRecordId)
         {
@@ -201,6 +201,19 @@ namespace MediConnect.WebApi.Controllers
             Guid doctorId = Guid.Parse(userIdString);
 
             var data = await _doctorService.UpdateDoctorProfileAsync(doctorId, request);
+            return Ok(new { Success = true, Data = data });
+        }
+
+        [Authorize(Roles = "Doctor")]
+        [HttpGet("Get_My_Profile")]
+        public async Task<IActionResult> GetMyProfile()
+        {
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdString)) return Unauthorized();
+
+            Guid doctorId = Guid.Parse(userIdString);
+
+            var data = await _doctorService.GetMyProfileAsync(doctorId);
             return Ok(new { Success = true, Data = data });
         }
     }

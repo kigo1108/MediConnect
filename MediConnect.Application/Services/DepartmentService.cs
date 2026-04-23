@@ -11,11 +11,13 @@ namespace MediConnect.Application.Services
     public class DepartmentService : IDepartmentService
     {
         private readonly IGenericRepository<Department> _departmentRepository;
+        private readonly IGenericRepository<Appointment> _appointmentRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public DepartmentService(IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork)
+        public DepartmentService(IGenericRepository<Department> departmentRepository, IGenericRepository<Appointment> appointmentRepository, IUnitOfWork unitOfWork)
         {
             _departmentRepository = departmentRepository;
+            _appointmentRepository = appointmentRepository;
             _unitOfWork = unitOfWork;
         }
         public async Task<Guid> CreateDepartmentAsync(CreateDepartmentRequest request)
@@ -79,6 +81,16 @@ namespace MediConnect.Application.Services
             if (department == null)
             {
                 throw new KeyNotFoundException("Không tìm thấy Khoa này trong hệ thống!");
+            }
+            
+            var activeAppointments = await _appointmentRepository.CountAsync(a => a.DepartmentId == id 
+            && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.InProgress|| a.Status== AppointmentStatus.CheckedIn));
+
+            if (activeAppointments > 0)
+            {
+                // Nếu còn bệnh nhân, ném lỗi về để Frontend hiển thị Alert
+                throw new InvalidOperationException(
+                    $"Không thể xóa khoa '{department.Name}' vì hiện đang có {activeAppointments} bệnh nhân đang trong quá trình đặt lịch hoặc khám bệnh!");
             }
 
             // (Tùy chọn nâng cao): Bạn có thể kiểm tra xem Khoa này có Bác sĩ nào không,
