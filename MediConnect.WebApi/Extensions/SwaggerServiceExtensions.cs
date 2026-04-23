@@ -31,6 +31,8 @@ namespace Microsoft.Extensions.DependencyInjection
                 {
                     [new OpenApiSecuritySchemeReference("Bearer", document)] = []
                 });
+
+                options.CustomSchemaIds(type => type.FullName);
             });
             return services;
         }

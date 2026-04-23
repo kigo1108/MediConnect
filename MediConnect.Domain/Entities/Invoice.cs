@@ -38,5 +38,11 @@ namespace MediConnect.Domain.Entities
             if (PaymentStatus == "Paid") throw new Exception("Hóa đơn đã thanh toán, không thể yêu cầu lại.");
             PaymentStatus = "Pending";
         }
+
+        public void UpdateTotalAmout(Decimal consultationFee, Decimal medicineFee, Decimal subclinicalFee)
+        {
+            TotalAmount= consultationFee+ medicineFee + subclinicalFee;
+            InvoiceDate = DateTime.Now; // Cập nhật lại ngày hóa đơn khi có thay đổi về phí
+        }
     }
 }

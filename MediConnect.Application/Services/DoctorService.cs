@@ -189,17 +189,93 @@ namespace MediConnect.Application.Services
             await _unitOfWork.SaveChangesAsync();
             return true;
         }
-        public async Task<bool> UpdateMedicalRecordAsync(Guid doctorId, UpdateMedicalRecord request)
-        {
-            var medicalRecord = await _medicalRecordRepository.GetByIdAsync(request.Id);
-            if (medicalRecord == null) throw new KeyNotFoundException("Không tìm thấy bệnh án này trong hệ thống!");
-            if (medicalRecord.Status != RecordStatus.Draft) throw new InvalidOperationException("Chỉ được phép sửa bệnh án ở trạng thái nháp");
-            var doctor = await _doctorRepository.GetByIdAsync(doctorId);
-            if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
-            medicalRecord.UpdateDiagnosis(doctor.FullName, request.Diagnosis, request.Prescription);
-            await _unitOfWork.SaveChangesAsync();
-            return true;
-        }
+            public async Task<bool> UpdateMedicalRecordAsync(Guid doctorId, UpdateMedicalRecord request)
+            {
+                // 1. Khởi động Transaction để bảo toàn dữ liệu
+                await _unitOfWork.BeginTransactionAsync();
+                try
+                {
+                    var medicalRecord = await _medicalRecordRepository.GetByIdAsync(request.Id);
+                    if (medicalRecord == null) throw new KeyNotFoundException("Không tìm thấy bệnh án này trong hệ thống!");
+                    if (medicalRecord.Status != RecordStatus.Draft) throw new InvalidOperationException("Chỉ được phép sửa bệnh án ở trạng thái nháp");
+                    var doctor = await _doctorRepository.GetByIdAsync(doctorId);
+                    if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
+                    medicalRecord.UpdateDiagnosis(doctor.FullName, request.Diagnosis, request.Prescription);
+
+                    // Xử lý cập nhật đơn thuốc nếu có thay đổi
+                    decimal totalPrescriptionPrice = 0;
+
+
+                    // Xóa chi tiết đơn thuốc cũ
+                    foreach (var detail in medicalRecord.PrescriptionDetails.ToList())
+                    {
+                        //trả lại thuốc vào kho
+                        var medicine = await _medicineRepository.GetByIdAsync(detail.MedicineId);
+                        if (medicine != null) medicine.UpdateStock(detail.Quantity);
+                        await _prescriptionDetailRepository.DeleteAsync(detail.MedicineId);
+
+                    }
+
+                    // Thêm đơn thuốc mới nếu có
+                    if (request.Medicines != null && request.Medicines.Any())
+                    {
+                        foreach (var item in request.Medicines)
+                        {
+                            var medicine = await _medicineRepository.GetByIdAsync(item.MedicineId);
+                            if (medicine == null || !medicine.IsActive) throw new Exception($"Thuốc {item.MedicineId} không khả dụng.");
+
+                            medicine.DecreaseStock(item.Quantity);
+                            var detail = new PrescriptionDetail(
+                                medicalRecord.Id,
+                                medicine.Id,
+                                item.Quantity,
+                                item.Instructions,
+                                medicine.UnitPrice
+                            );
+                            await _prescriptionDetailRepository.AddAsync(detail);
+                            totalPrescriptionPrice += detail.TotalPrice;
+                        }
+                    }
+
+                    // Xóa ảnh cũ
+                    foreach (var att in medicalRecord.RecordAttachment.ToList())
+                    {
+                        await _medicalRecordAttachmentRepository.DeleteAsync(att.Id);
+                    }
+
+                    // Thêm ảnh lâm sàng mới nếu có
+                    if (request.Attachments != null && request.Attachments.Any())
+                    {
+                        // Thêm ảnh mới
+                        foreach (var att in request.Attachments)
+                        {
+                            var attachment = new MedicalRecordAttachment(medicalRecord.Id, att.FileUrl, att.Description);
+                            await _medicalRecordAttachmentRepository.AddAsync(attachment);
+                        }
+                    }
+
+                    // Cập Nhật lại Hóa Đơn
+                    var invoices = await _invoiceRepository.FindAsync(i => i.MedicalRecordId == medicalRecord.Id);
+                    var invoice = invoices.FirstOrDefault();
+                    if (invoice != null)
+                    {
+                        decimal consultationFee = 200000; // Giả sử phí khám là 200k
+                        decimal subclinicalFee = (request.Attachments?.Count ?? 0) * 150000;
+
+                        invoice.UpdateTotalAmout(consultationFee, totalPrescriptionPrice, subclinicalFee);
+                    }
+
+                    await _unitOfWork.SaveChangesAsync();
+                    await _unitOfWork.CommitTransactionAsync();
+                    return true;
+                }
+                catch (Exception)
+                {
+                    await _unitOfWork.RollBackTransactionAsync();
+                    throw;
+                }
+            }
+        
 
         public async Task<List<object>> GetPatientHistorySummaryAsync(Guid patientId)
         {
@@ -255,6 +331,7 @@ namespace MediConnect.Application.Services
                     var medicine = await _medicineRepository.GetByIdAsync(detail.MedicineId);
                     response.Medicines.Add(new GetMedicalRecordReponse.PrescriptionItemRequest
                     {
+                        MedicineId = detail.MedicineId,
                         MedicineName = medicine != null ? medicine.Name : "Thuốc không xác định",
                         Quantity = detail.Quantity,
                         Instructions = detail.Instructions,
@@ -345,4 +422,4 @@ namespace MediConnect.Application.Services
             };
         }
     }
-    }
+}

@@ -17,6 +17,7 @@ namespace MediConnect.Application.DTOs.Response
         public List<MedicalRecordAttachmentRequest> Attachments { get; set; } = new List<MedicalRecordAttachmentRequest>();
         public class PrescriptionItemRequest
         {
+            public Guid MedicineId { get; set; }
             public string? MedicineName { get; set; }
             public int Quantity { get; set; }
             public string? Instructions { get; set; } // Cách dùng
