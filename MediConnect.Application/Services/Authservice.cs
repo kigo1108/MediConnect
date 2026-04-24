@@ -34,6 +34,7 @@ namespace MediConnect.Application.Services
             var users = await _userRepository.FindAsync(t => t.UserName == username);
             var user = users.FirstOrDefault();
             if (user == null) throw new InvalidOperationException("Sai tài khoản hoặc mật khẩu.");
+            if (user.IsLocked == true) throw new InvalidOperationException("Tài khoản này đã bị ban");
 
             //so sánh 2 mật khẩu
             bool isPasswordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);

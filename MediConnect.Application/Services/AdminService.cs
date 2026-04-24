@@ -150,9 +150,11 @@ namespace MediConnect.Application.Services
 
         public async Task<List<PatientAdminResponse>> GetPatientAsync(string? searchTerm)
         {
-            var patient =await _patientRepository.FindAsync(p => string.IsNullOrEmpty(searchTerm)
+            var patient =await _patientRepository.FindAsync(p => (string.IsNullOrEmpty(searchTerm)
           || p.FullName.Contains(searchTerm)
-          || p.PhoneNumber!.Contains(searchTerm),
+          || p.PhoneNumber!.Contains(searchTerm))
+          && p.User != null
+          && p.User.Roles=="Patient",
         p => p.Appointments,
         p =>p.User);
 
