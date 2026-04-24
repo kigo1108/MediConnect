@@ -6,12 +6,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers
 {
+    /// <summary>
+    /// Controller này sẽ quản lý các chức năng liên quan đến Khoa trong hệ thống, bao gồm xem, thêm, chỉnh sửa, xóa và khôi phục Khoa.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class DepartmentController : ControllerBase
     {
         private readonly IDepartmentService _departmentService;
 
+        /// <summary>
+        /// Khởi tạo DepartmentController với IDepartmentService được tiêm vào
+        /// </summary>
         public DepartmentController(IDepartmentService departmentService)
         {
             _departmentService = departmentService;

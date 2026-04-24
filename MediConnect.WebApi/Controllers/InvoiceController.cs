@@ -6,6 +6,10 @@ using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
+
+    /// <summary>
+    /// Controller này sẽ quản lý các chức năng liên quan đến hóa đơn
+    /// </summary>
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
@@ -13,10 +17,17 @@ namespace MediConnect.WebApi.Controllers
     {
         private readonly IInvoiceService _invoiceService;
 
+        /// <summary>
+        /// Khởi tạo InvoiceController với IInvoiceService được tiêm vào
+        /// </summary>
         public InvoiceController(IInvoiceService invoiceService)
         {
             _invoiceService = invoiceService;
         }
+
+        /// <summary>
+        /// Dùng để lấy xem hóa đơn của bệnh nhân đang đăng nhập
+        /// </summary>
 
         [HttpGet("my-invoices")]
         public async Task<IActionResult> GetMyInvoices([FromQuery] bool onlyUnpaid = false)
@@ -29,6 +40,10 @@ namespace MediConnect.WebApi.Controllers
             return Ok(new { Success = true, Data = data });
         }
 
+
+        /// <summary>
+        /// Đồng ý cho thanh toán hóa đơn
+        /// </summary>
         [HttpPost("confirm-payment/{id}")]
         [Authorize(Roles = AppRoles.Admin)] // Chỉ Admin/Lễ tân mới được xác nhận tiền
         public async Task<IActionResult> ConfirmPayment(Guid id)
@@ -36,7 +51,9 @@ namespace MediConnect.WebApi.Controllers
             var result = await _invoiceService.ConfirmPaymentAsync(id);
             return Ok(new { Success = result, Message = result ? "Đã thanh toán" : "Lỗi" });
         }
-        // 1. API cho Bệnh nhân nhấn "Thanh toán"
+        /// <summary>
+        /// cho Bệnh nhân nhấn "Thanh toán"
+        /// </summary>
         [HttpPost("request-payment/{invoiceId}")]
         public async Task<IActionResult> RequestPayment(Guid invoiceId)
         {
@@ -46,7 +63,9 @@ namespace MediConnect.WebApi.Controllers
             return Ok(new { Success = true, Message = "Đã gửi yêu cầu thanh toán tới thu ngân!" });
         }
 
-        // 2. API cho Admin/Thu ngân xem danh sách chờ
+        /// <summary>
+        /// cho Admin/Thu ngân xem danh sách chờ
+        /// </summary>
         [HttpGet("pending-invoices")]
         [Authorize(Roles = AppRoles.Admin)] // Chỉ Admin mới được xem
         public async Task<IActionResult> GetPendingInvoices()

@@ -8,8 +8,8 @@ namespace MediConnect.Domain.Entities
     public class Department
     {
         public Guid Id { get;private set; }
-        public string Name { get; private set; }
-        public string Description { get; private set; }
+        public string Name { get; private set; } = null!;
+        public string Description { get; private set; } =null!;
         public bool IsDeleted { get; private set; } = false;
         private Department() { }
         public Department(String name, string description)

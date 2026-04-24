@@ -14,13 +14,13 @@ namespace MediConnect.Domain.Entities
         public int? QueueNumber { get; private set; }
         public AppointmentStatus Status { get; private set; }
 
-        public virtual Patient Patient { get; set; }
-        public virtual Department Department { get; set; }
-        public virtual Doctor Doctor { get; set; }
-        public virtual MedicalRecord MedicalRecord { get; set; }
+        public virtual Patient? Patient { get; set; }
+        public virtual Department? Department { get; set; }
+        public virtual Doctor? Doctor { get; set; }
+        public virtual MedicalRecord? MedicalRecord { get; set; }
 
         public Guid ScheduleId { get; private set; }
-        public virtual DoctorSchedule Schedule { get; set; }
+        public virtual DoctorSchedule? Schedule { get; set; }
 
         private Appointment() { }
         public Appointment(Guid patientId, Guid departmentId, Guid? doctorId, Guid scheduleId, DateTime appointmentDate)

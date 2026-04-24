@@ -11,5 +11,7 @@ namespace MediConnect.Application.Interfaces
         Task<DashboardStatsResponse> GetDashboardStatsAsync();
         Task<bool> AssignRoleAndProfileAsync(AssignRoleRequest request);
         Task<List<UserResponse>> GetAllUsersAsync(string searchTerm = "");
+        Task<List<PatientAdminResponse>> GetPatientAsync(string? searchTerm);
+        Task<bool> TooglePatientLockAsync(Guid patientId);
     }
 }

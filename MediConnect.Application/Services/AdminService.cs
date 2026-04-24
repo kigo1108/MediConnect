@@ -69,7 +69,7 @@ namespace MediConnect.Application.Services
             //4. Dữ liệu biểu đồ theo khoa
             var appointmentDepartments = await _appointmentRepository.FindAsync(
             a => true,
-            a => a.Department);// Nhớ Include để có dữ liệu Khoa
+            a => a.Department!);// Nhớ Include để có dữ liệu Khoa
 
             stats.AppointmentsByDepartment = appointmentDepartments
                 .GroupBy(a => a.Department?.Name??"Chưa rõ")
@@ -118,6 +118,7 @@ namespace MediConnect.Application.Services
 
             if (request.NewRole == AppRoles.Doctor)
             {
+                if (request.DoctorProfile == null) { throw new ArgumentException("Tạo bác sĩ mới cần thêm các thông tin hồ sơ của họ"); }
                 var newDoctor = new Doctor(request.UserId, user.FullName,
                     request.DoctorProfile.DoctorCode, request.DoctorProfile.Specialty,
                     request.DoctorProfile.DepartmentId);
@@ -137,13 +138,43 @@ namespace MediConnect.Application.Services
             var users = await _userRepository.FindAsync(u =>
                string.IsNullOrEmpty(searchTerm) ||
                u.FullName.Contains(searchTerm) ||
-               u.UserName.Contains(searchTerm));
+               u.UserName.StartsWith(searchTerm));
             return users.Select(u => new UserResponse
             {
                 UserId = u.Id,
                 FullName = u.FullName,
                 UserName = u.UserName
             }).ToList();
+
+        }
+
+        public async Task<List<PatientAdminResponse>> GetPatientAsync(string? searchTerm)
+        {
+            var patient =await _patientRepository.FindAsync(p => string.IsNullOrEmpty(searchTerm)
+          || p.FullName.Contains(searchTerm)
+          || p.PhoneNumber!.Contains(searchTerm),
+        p => p.Appointments,
+        p =>p.User);
+
+            return patient.Select(p => new PatientAdminResponse
+            {
+                PatientId = p.Id,
+                PatientName = p.FullName,
+                PhoneNumber = p.PhoneNumber!,
+                TotalAppointments = p.Appointments?.Count ?? 0,
+                IsLocked = p.User?.IsLocked ??false,
+                CreatedAt = p.User?.CreatedAt ??DateTime.UtcNow
+            }).OrderByDescending(p => p.CreatedAt).ToList();
+        }
+
+        public async Task<bool> TooglePatientLockAsync(Guid PatientId)
+        {
+            var user =await _userRepository.GetByIdAsync(PatientId);
+            if (user == null) throw new KeyNotFoundException($"không tìm thấy Tài khoản có Id {PatientId}");
+            user.ToggleLockStatus();
+
+            await _unitOfWork.SaveChangesAsync();
+            return true;
 
         }
     }

@@ -3,9 +3,14 @@
 
 namespace Microsoft.Extensions.DependencyInjection
 {
+    /// <summary>
+    /// đăng kí các dịch vụ và middleware liên quan đến Swagger/OpenAPI để tự động tạo tài liệu API và giao diện thử nghiệm.
+    /// </summary>
     public static class SwaggerServiceExtensions
     {
-        // 1. Hàm đăng ký Dịch vụ (Add)
+        /// <summary>
+        /// 1. Hàm đăng ký Dịch vụ (Add)
+        /// </summary>
         public static IServiceCollection AddSwaggerDocumentation(this IServiceCollection services)
         {
             services.AddEndpointsApiExplorer();
@@ -37,6 +42,10 @@ namespace Microsoft.Extensions.DependencyInjection
             return services;
         }
 
+
+        /// <summary>
+        /// 2. Hàm đăng ký Middleware (Use)
+        /// </summary>
         public static IApplicationBuilder UseSwaggerDocumentation(this IApplicationBuilder app)
         {
             app.UseSwagger();

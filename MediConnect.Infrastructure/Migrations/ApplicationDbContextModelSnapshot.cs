@@ -91,14 +91,12 @@ namespace MediConnect.Infrastructure.Migrations
                         .HasColumnType("char(36)");
 
                     b.Property<string>("Avatar")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Biography")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<Guid>("DepartmentId")
+                    b.Property<Guid?>("DepartmentId")
                         .HasColumnType("char(36)");
 
                     b.Property<string>("DoctoId")
@@ -316,6 +314,9 @@ namespace MediConnect.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -336,7 +337,6 @@ namespace MediConnect.Infrastructure.Migrations
             modelBuilder.Entity("Patient", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<DateTime>("DateOfBirth")
@@ -373,7 +373,7 @@ namespace MediConnect.Infrastructure.Migrations
                         .HasForeignKey("DoctorId");
 
                     b.HasOne("Patient", "Patient")
-                        .WithMany()
+                        .WithMany("Appointments")
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -397,9 +397,7 @@ namespace MediConnect.Infrastructure.Migrations
                 {
                     b.HasOne("MediConnect.Domain.Entities.Department", "Department")
                         .WithMany()
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("DepartmentId");
 
                     b.Navigation("Department");
                 });
@@ -465,10 +463,20 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Navigation("Medicine");
                 });
 
+            modelBuilder.Entity("Patient", b =>
+                {
+                    b.HasOne("MediConnect.Domain.Entities.User", "User")
+                        .WithOne()
+                        .HasForeignKey("Patient", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MediConnect.Domain.Entities.Appointment", b =>
                 {
-                    b.Navigation("MedicalRecord")
-                        .IsRequired();
+                    b.Navigation("MedicalRecord");
                 });
 
             modelBuilder.Entity("MediConnect.Domain.Entities.MedicalRecord", b =>
@@ -476,6 +484,11 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Navigation("PrescriptionDetails");
 
                     b.Navigation("RecordAttachment");
+                });
+
+            modelBuilder.Entity("Patient", b =>
+                {
+                    b.Navigation("Appointments");
                 });
 #pragma warning restore 612, 618
         }

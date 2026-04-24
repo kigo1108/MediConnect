@@ -27,10 +27,14 @@ namespace MediConnect.Infrastructure.Data
         public DbSet<Invoice> Invoices { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            base.OnModelCreating(modelBuilder); 
+            base.OnModelCreating(modelBuilder);
 
             //Global Query Filter cho Soft Delete
             modelBuilder.Entity<Department>().HasQueryFilter(d => !d.IsDeleted);
+            modelBuilder.Entity<Patient>()
+        .HasOne(p => p.User)
+        .WithOne()
+        .HasForeignKey<Patient>(p => p.Id);
         }
     }
 }

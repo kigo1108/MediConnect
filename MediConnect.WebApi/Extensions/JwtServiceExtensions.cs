@@ -4,8 +4,14 @@ using System.Text;
 
 namespace MediConnect.WebApi.Extensions
 {
+    /// <summary>
+    ///  Đăng kí các dịch vụ dùng để tạo jwt
+    /// </summary>
     public static class JwtServiceExtensions
     {
+        /// <summary>
+        /// Khởi tạo JwtServiceExtensions với IServiceCollection và IConfiguration
+        /// </summary>
         public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
         {
             var jwtSettings = configuration.GetSection("JwtSettings");

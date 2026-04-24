@@ -10,12 +10,20 @@ using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
+
+    /// <summary>
+    /// Controller này sẽ quản lý các chức năng liên quan đến Bác sĩ trong hệ thống, bao gồm xem danh sách bác sĩ, cập nhật thông tin bác sĩ, và quản lý bệnh án.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class DoctorController : ControllerBase
     {
         private readonly IDoctorService _doctorService;
         private readonly IAppointmentService _appointmentService;
+
+        /// <summary>
+        /// Khởi tạo DoctorController với IDoctorService và IAppointmentService được tiêm vào
+        /// </summary>
         public DoctorController(IDoctorService doctorService, IAppointmentService appointmentService)
         {
             _doctorService = doctorService;
@@ -190,7 +198,9 @@ namespace MediConnect.WebApi.Controllers
 
             return Ok(new { Success = true, Data = data });
         }
-
+        /// <summary>
+        /// Cập nhật thông tin hồ sơ cá nhân của bác sĩ đang đăng nhập.
+        /// </summary>
         [Authorize(Roles = "Doctor")]
         [HttpPut("Update_My_Profile")]
         public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateDoctorProfileRequest request)
@@ -204,6 +214,10 @@ namespace MediConnect.WebApi.Controllers
             return Ok(new { Success = true, Data = data });
         }
 
+
+        /// <summary>
+        /// Lấy thông tin hồ sơ cá nhân của bác sĩ đang đăng nhập.
+        /// </summary>
         [Authorize(Roles = "Doctor")]
         [HttpGet("Get_My_Profile")]
         public async Task<IActionResult> GetMyProfile()

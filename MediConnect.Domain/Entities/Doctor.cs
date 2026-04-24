@@ -8,14 +8,14 @@ namespace MediConnect.Domain.Entities
     public class Doctor
     {
         public Guid Id { get; private set; }
-        public string DoctoId { get; private set; }
-        public string FullName { get; private set; }
-        public string Specialty { get; private set; }
-        public Guid DepartmentId { get; private set; }
+        public string DoctoId { get; private set; } = null!;
+        public string FullName { get; private set; } = null!;
+        public string Specialty { get; private set; } = null!;
+        public Guid? DepartmentId { get; private set; }
 
         public string PhoneNumber { get; set; } = string.Empty;
-        public string Avatar { get; set; } = string.Empty;
-        public string Biography { get; set; } = string.Empty;
+        public string? Avatar { get; set; }
+        public string? Biography { get; set; }
         public virtual Department Department { get; set; }
         private Doctor() { }
         public Doctor(Guid id, string name,string doctorId, string specialty, Guid departmentId) 

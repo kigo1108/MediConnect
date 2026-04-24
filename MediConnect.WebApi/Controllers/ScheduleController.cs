@@ -7,11 +7,19 @@ using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
+    /// <summary>
+    ///  Controller này sẽ quản lý lịch làm việc của các bác sĩ
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
+
     public class ScheduleController : Controller
     {
         private readonly IScheduleService _scheduleService;
+
+        /// <summary>
+        /// Khởi tạo ScheduleController với IScheduleService được tiêm vào.
+        /// </summary>
         public ScheduleController(IScheduleService scheduleService)
         {
             _scheduleService = scheduleService;

@@ -6,12 +6,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers
 {
+    /// <summary>
+    /// Controller này sẽ quản lý các chức năng liên quan đến xác thực và đăng ký người dùng, bao gồm đăng ký tài khoản mới và đăng nhập để lấy token.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
 
+        /// <summary>
+        /// Khởi tạo AuthController với IAuthService được tiêm vào
+        /// </summary>
         public AuthController(IAuthService authService)
         {
             _authService = authService;

@@ -44,8 +44,8 @@ namespace MediConnect.Application.Services
             {
                 var appointments = await _appointmentRepository.FindAsync(
                                     a => a.Id == request.AppointmentId,
-                                    a => a.Doctor, // Nạp thông tin bác sĩ
-                                    a => a.Patient // Nạp thông tin bệnh nhân
+                                    a => a.Doctor!, // Nạp thông tin bác sĩ
+                                    a => a.Patient! // Nạp thông tin bệnh nhân
                                 );
                 var appointment = appointments.FirstOrDefault();
                 if (appointment == null)
@@ -157,7 +157,7 @@ namespace MediConnect.Application.Services
         {
             var doctors = await _doctorRepository.FindAsync(
                 d => true,
-                d => d.Department);
+                d => d.Department!);
             return doctors.Select(d => new DoctorResponse
             {
                 Id = d.Id,
@@ -284,7 +284,7 @@ namespace MediConnect.Application.Services
         {
             var appointments = await _appointmentRepository.FindAsync(
                 a => a.PatientId == patientId && a.Status == AppointmentStatus.Completed,
-                a => a.MedicalRecord
+                a => a.MedicalRecord!
             );
             return appointments
                 .Where(a => a.MedicalRecord != null)
@@ -303,7 +303,7 @@ namespace MediConnect.Application.Services
         {
             var records = await _medicalRecordRepository.FindAsync(m => m.Id == medicalRecordId,
                 m => m.Appointment,
-                m => m.Appointment.Patient,
+                m => m.Appointment.Patient!,
                 m => m.PrescriptionDetails,
                 m => m.RecordAttachment);
 
@@ -353,7 +353,7 @@ namespace MediConnect.Application.Services
             var records = await _medicalRecordRepository.FindAsync(
                 r => r.Status == targetStatus && r.Appointment.DoctorId == doctorId,
                 r => r.Appointment,
-                r => r.Appointment.Patient
+                r => r.Appointment.Patient!
             );
 
             var responseList = new List<MedicalResponse>();

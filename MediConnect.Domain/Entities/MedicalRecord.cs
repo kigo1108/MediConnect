@@ -17,7 +17,7 @@ namespace MediConnect.Domain.Entities
         public RecordStatus Status { get; private set; }
         public virtual ICollection<PrescriptionDetail> PrescriptionDetails { get; private set; } = new List<PrescriptionDetail>();
         public virtual ICollection<MedicalRecordAttachment> RecordAttachment { get; private set; } = new List<MedicalRecordAttachment>();
-        public virtual Appointment Appointment { get; private set; }
+        public virtual Appointment Appointment { get; private set; } = null!;
         private MedicalRecord() { }
 
         public MedicalRecord(Guid appointmentId,string doctorname, string? symptoms, string? diagnosis)

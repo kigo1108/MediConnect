@@ -14,7 +14,7 @@ namespace MediConnect.Infrastructure.Repositories
     public class UnitOfWork : IUnitOfWork
     {
         private readonly ApplicationDbContext _appDbContext;
-        private IDbContextTransaction _currentTransaction;
+        private IDbContextTransaction? _currentTransaction;
         public UnitOfWork(ApplicationDbContext appDbContext)
         {
             _appDbContext = appDbContext;

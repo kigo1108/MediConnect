@@ -8,18 +8,27 @@ using System.Threading.Tasks;
 
 namespace MediConnect.WebApi.Middlewares
 {
+    /// <summary>
+    /// Đăng kí khởi tạo Middleware để bắt các lỗi được hệ thống trả về
+    /// </summary>
     public class ExceptionMiddleware
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<ExceptionMiddleware> _logger;
 
         // RequestDelegate chính là hàm tiếp theo trong đường ống. 
+        /// <summary>
+        /// Khởi tạo ExceptionMiddleware với RequestDelegate và ILogger được tiêm vào
+        /// </summary>
         public ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
         {
             _next = next;
             _logger = logger;
         }
 
+        /// <summary>
+        /// 
+        /// </summary>
         public async Task InvokeAsync(HttpContext context)
         {
             try

@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MediConnect.WebApi.Controllers
 {
+    /// <summary>
+    /// Controller này sẽ nhận file từ client (thường là hình ảnh, PDF, v.v.) và nhờ Service lưu file đó vào thư mục "uploads" trong wwwroot.
+    /// </summary>
     [Route("api/[controller]")] 
     [ApiController]
     [Authorize]
@@ -11,10 +14,18 @@ namespace MediConnect.WebApi.Controllers
     {
         private readonly IFileService _fileService;
 
+        ///<summary>
+        /// Khởi tạo UploadController với IFileService được tiêm vào.
+        /// </summary>
         public UploadController(IFileService fileService)
         {
             _fileService = fileService;
         }
+
+
+        /// <summary>
+        /// Tải File lên hệ thống.
+        /// </summary>
 
         [HttpPost("file")]
         public async Task<IActionResult> UploadFile(IFormFile file)

@@ -5,12 +5,19 @@ using System.Security.Claims;
 
 namespace MediConnect.WebApi.Controllers
 {
+    /// <summary>
+    /// Controller này sẽ quản lý các dịch vụ của bệnh nhân
+    /// </summary>
+
     [ApiController]
     [Route("api/[controller]")]
     public class PatientController : ControllerBase
     {
         private readonly IPatientService _patientService;
 
+        /// <summary>
+        /// khởi tạo PatientController với IPatientService được tiêm vào
+        /// </summary>
         public PatientController(IPatientService patientService)
         {
             _patientService = patientService;
@@ -57,9 +64,10 @@ namespace MediConnect.WebApi.Controllers
             }
         }
 
-        //<summary>
+        ///<summary>
         ///lấy thông tin bệnh án cũ của bản thân
         ///</summary>   
+        
         [HttpPost("my-medical-records")]
         public async Task<IActionResult> GetMyMedicalRecords([FromBody] Guid MedicalRecordID)
         {

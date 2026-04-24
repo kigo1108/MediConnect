@@ -79,11 +79,11 @@ namespace MediConnect.Application.Services
             var patient = await _patientRepository.GetByIdAsync(Id);
             return new PatientReponse
             {
-                FullName=patient.FullName,
-                DateOfBirth =patient.DateOfBirth,
-                NationalId = patient.NationalId,
-                PhoneNumber = patient.PhoneNumber,
-                sex = patient.IsMale == true ? "Nam" : "Nữ"
+                FullName=patient?.FullName,
+                DateOfBirth =patient?.DateOfBirth,
+                NationalId = patient?.NationalId,
+                PhoneNumber = patient?.PhoneNumber,
+                sex = patient?.IsMale == true ? "Nam" : "Nữ"
             };
 
             
@@ -96,7 +96,6 @@ namespace MediConnect.Application.Services
             {
                 
                 throw new KeyNotFoundException($"không tìm thấy bệnh nhân có id: {Id}");
-                return false;
             }
             patient.UpdatePatient(request.date, request.nationalId, request.phoneNumber, request.isMale );
             await _unitOfWork.SaveChangesAsync();

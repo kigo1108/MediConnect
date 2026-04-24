@@ -11,11 +11,12 @@ namespace MediConnect.Domain.Entities
     public class User
     {
         public  Guid Id { get; private set; }
-        public string UserName { get; private set; }
-        public string FullName { get; private set; }
-        public string PasswordHash { get; private set; }
-        public string Roles { get; private set; }
+        public string UserName { get; private set; } = string.Empty;
+        public string FullName { get; private set; } = string.Empty;
+        public string PasswordHash { get; private set; } = string.Empty;
+        public string Roles { get; private set; } = string.Empty;
         public DateTime CreatedAt { get; private set; }
+        public bool IsLocked { get; private set; } = false;
 
         public User() { }
 
@@ -37,6 +38,10 @@ namespace MediConnect.Domain.Entities
         public void AssignRole (string roles)
         {
             Roles = roles;
+        }
+        public void ToggleLockStatus()
+        {
+            IsLocked = !IsLocked;
         }
     }
 }
