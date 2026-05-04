@@ -156,8 +156,9 @@ namespace MediConnect.Application.Services
         public async Task<List<DoctorResponse>> GetAllDoctorsAsync()
         {
             var doctors = await _doctorRepository.FindAsync(
-                d => true,
-                d => d.Department!);
+                d => d.User != null&& d.User.Roles.Contains("Doctor"),
+                d => d.Department!,
+                d => d.User!);
             return doctors.Select(d => new DoctorResponse
             {
                 Id = d.Id,

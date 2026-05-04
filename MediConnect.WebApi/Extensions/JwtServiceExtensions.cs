@@ -36,11 +36,29 @@ namespace MediConnect.WebApi.Extensions
                     ValidateLifetime = true, // Kiểm tra thời hạn (Hết hạn là đuổi ra)
                     ClockSkew = TimeSpan.Zero // [KIẾN THỨC] Mặc định .NET du di thêm 5 phút sau khi hết hạn, ta set về 0 để hết hạn là block ngay lập tức.
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        // SignalR gửi token qua Query String thay vì Header
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+
+                        // Kiểm tra xem request có phải đang gọi đến Hub không 
+                        if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/NotificationHub"))
+                        {
+                            // Nếu đúng, gán token vào context để hệ thống tự động xác thực
+                            context.Token = accessToken;
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
             });
+
             // Bật tính năng phân quyền
             services.AddAuthorization();
 
             return services;
         }
     }
-}
+ }

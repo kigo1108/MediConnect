@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 
 namespace MediConnect.Application.Interfaces
 {
-    public interface IGenericRepository<T> where T : class
+    public interface    IGenericRepository<T> where T : class
     {
         Task<T?> GetByIdAsync(Guid id);
         Task<IEnumerable<T>> GetAllAsync();

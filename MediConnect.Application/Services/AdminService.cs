@@ -17,9 +17,11 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IGenericRepository<User> _userRepository;
         private readonly IGenericRepository<Department> _departmentRepository;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
         public AdminService(IGenericRepository<Patient> patientRepository, IGenericRepository<Appointment> appointmentRepository, IGenericRepository<Doctor> doctorRepository,
-            IUnitOfWork unitOfWork, IGenericRepository<Invoice> invoiceRepository, IGenericRepository<User> userRepository, IGenericRepository<Department> departmentRepository)
+            IUnitOfWork unitOfWork, IGenericRepository<Invoice> invoiceRepository, IGenericRepository<User> userRepository, IGenericRepository<Department> departmentRepository,
+            INotificationService notificationService)
         {
             _patientRepository = patientRepository;
             _appointmentRepository = appointmentRepository;
@@ -28,6 +30,7 @@ namespace MediConnect.Application.Services
             _unitOfWork = unitOfWork;
             _userRepository = userRepository;
             _departmentRepository = departmentRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<DashboardStatsResponse> GetDashboardStatsAsync()
@@ -124,7 +127,7 @@ namespace MediConnect.Application.Services
                     request.DoctorProfile.DepartmentId);
                 await _doctorRepository.AddAsync(newDoctor);
             }
-
+            await _notificationService.SendNotificationAsync(request.UserId,"Cấp Role", $"bạn đã được cấp role :{request.NewRole}","Authentication");
             // ✅ Save once - Atomic
             await _unitOfWork.SaveChangesAsync();
 

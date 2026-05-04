@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Reflection.Emit;
 using System.Text;
 
@@ -13,10 +14,13 @@ namespace MediConnect.Domain.Entities
         public string Specialty { get; private set; } = null!;
         public Guid? DepartmentId { get; private set; }
 
-        public string PhoneNumber { get; set; } = string.Empty;
-        public string? Avatar { get; set; }
-        public string? Biography { get; set; }
-        public virtual Department Department { get; set; }
+        public string PhoneNumber { get; private set; } = string.Empty;
+        public string? Avatar { get; private set; }
+        public string? Biography { get; private set; }
+        public virtual Department Department { get; private set; }
+
+        [ForeignKey("Id")]
+        public virtual User User { get; private set; }
         private Doctor() { }
         public Doctor(Guid id, string name,string doctorId, string specialty, Guid departmentId) 
         {

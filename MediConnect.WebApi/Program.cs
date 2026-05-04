@@ -1,7 +1,9 @@
+using MediConnect.Application.Hubs;
 using MediConnect.WebApi.Extensions;
 using MediConnect.WebApi.Middlewares;
 using Serilog;
 using Serilog.Events;
+using MediConnect.Application.Hubs;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
@@ -21,7 +23,8 @@ try
             {
                 policy.WithOrigins("http://localhost:5173") // Cổng của Vite
                       .AllowAnyHeader()
-                      .AllowAnyMethod();
+                      .AllowAnyMethod()
+                      .AllowCredentials();
             });
     });
     builder.Host.UseSerilog((context, services, configuration) => configuration
@@ -39,6 +42,9 @@ try
     // 3. Đăng ký Swagger & JWT (Từ các file Extensions)
     builder.Services.AddSwaggerDocumentation();
     builder.Services.AddJwtAuthentication(builder.Configuration);
+
+    // 4. Đăng ký SignalR
+    builder.Services.AddSignalR();
 
     var app = builder.Build();
 
@@ -64,6 +70,8 @@ try
     // 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
     app.UseAuthentication();
     app.UseAuthorization();
+
+    app.MapHub<NotificationHub>("/NotificationHub");
 
     // 4. Đích đến
     app.MapControllers();
