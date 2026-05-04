@@ -12,21 +12,30 @@ namespace MediConnect.Application.Services
     {
         private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IGenericRepository<MedicalRecord> _medicalRecordRepository;
+        private readonly IGenericRepository<User> _userRepository;
         private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
 
         public InvoiceService(IGenericRepository<Invoice> invoiceReposytory, IUnitOfWork unitOfWork,
-            IGenericRepository<MedicalRecord> medicalRecordRepository, INotificationService notificationService)
+            IGenericRepository<MedicalRecord> medicalRecordRepository, INotificationService notificationService,
+            IGenericRepository<User> userRepository)
         {
             _invoiceRepository = invoiceReposytory;
             _medicalRecordRepository = medicalRecordRepository;
             _unitOfWork = unitOfWork;
             _notificationService = notificationService;
+            _userRepository = userRepository;
         }
 
         public async Task<bool> ConfirmPaymentAsync(Guid invoiceId)
         {
-            var invoice = await _invoiceRepository.GetByIdAsync(invoiceId);
+            var invoices = await _invoiceRepository.FindAsync(
+                i => i.Id == invoiceId,
+                i => i.MedicalrRecord!,                    // Nạp bệnh án
+                i => i.MedicalrRecord.Appointment!,        // Nạp lịch hẹn
+                i => i.MedicalrRecord.Appointment.Patient! // Nạp bệnh nhân
+            );
+            var invoice = invoices.FirstOrDefault();
             if (invoice == null) return false;
 
             invoice.MarkAsPaid();
@@ -80,14 +89,34 @@ namespace MediConnect.Application.Services
         // 1. Dành cho BỆNH NHÂN: Gửi yêu cầu thanh toán
         public async Task<bool> RequestPaymentAsync(Guid invoiceId)
         {
-            var invoice = await _invoiceRepository.GetByIdAsync(invoiceId);
+            var invoices = await _invoiceRepository.FindAsync(
+                i => i.Id == invoiceId,
+                i => i.MedicalrRecord!,                    // Nạp bệnh án
+                i => i.MedicalrRecord.Appointment!,        // Nạp lịch hẹn
+                i => i.MedicalrRecord.Appointment.Patient! // Nạp bệnh nhân
+            );
+            var invoice = invoices.FirstOrDefault();
             if (invoice == null) return false;
 
             // Chuyển trạng thái sang Pending
             invoice.SetPending();
-
+            
             await _invoiceRepository.UpdateAsync(invoice);
             await _unitOfWork.SaveChangesAsync();
+            var admins = await _userRepository.FindAsync(a => a.Roles.Contains("Admin"));
+
+            //TỐI ƯU HIỆU NĂNG: GỬI THÔNG BÁO SONG SONG CÙNG LÚC
+            var notificationTasks = admins.Select(admin =>
+                _notificationService.SendNotificationAsync(
+                    admin.Id,
+                    "Yêu cầu thanh toán",
+                    $"Bệnh nhân {invoice.MedicalrRecord.Appointment.Patient.FullName} vừa gửi yêu cầu thanh toán cho hóa đơn {invoiceId}. Vui lòng kiểm tra và xác nhận.",
+                    "Invoice"
+                )
+            );
+
+            // Chạy tất cả các task gửi thông báo cùng một thời điểm
+            await Task.WhenAll(notificationTasks);
             return true;
         }
 

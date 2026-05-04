@@ -185,7 +185,12 @@ namespace MediConnect.Application.Services
         }
         public async Task<bool> MarkMedicalRecordAsync(Guid medicalRecordId)
         {
-            var medicalRecord = await _medicalRecordRepository.GetByIdAsync(medicalRecordId);
+            
+            var medicalRecords= await _medicalRecordRepository.FindAsync(
+                i=> i.Id==medicalRecordId,
+                i=> i.Appointment!,
+                i=> i.Appointment.Patient!);
+            var medicalRecord = medicalRecords.FirstOrDefault();
             if (medicalRecord == null) throw new KeyNotFoundException("Không tìm thấy bệnh án này trong hệ thống!");
             if (medicalRecord.Status != RecordStatus.Draft) throw new InvalidOperationException("Chỉ được phép khóa bệnh án ở trạng thái nháp");
             medicalRecord.LockRecord();
