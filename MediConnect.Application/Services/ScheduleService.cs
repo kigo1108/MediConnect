@@ -14,17 +14,20 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<DoctorSchedule> _scheduleRepository;
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<Appointment> _appointmentsRepository;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
 
         public ScheduleService(
             IGenericRepository<DoctorSchedule> scheduleRepository,
             IGenericRepository<Doctor> doctorRepository,
             IGenericRepository<Appointment> appointmentsRepository,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            INotificationService notificationService)
         {
             _scheduleRepository = scheduleRepository;
             _doctorRepository = doctorRepository;
             _appointmentsRepository = appointmentsRepository;
+            _notificationService = notificationService;
             _unitOfWork = unitOfWork;
         }
 
@@ -42,6 +45,8 @@ namespace MediConnect.Application.Services
             }
             await _scheduleRepository.UpdateAsync(schedule);
             await _unitOfWork.SaveChangesAsync();
+            await _notificationService.SendNotificationAsync(schedule.DoctorId, "Lịch Làm Việc", $"Bạn vừa được Admin hủy ca làm việc  vào ngày {schedule.ScheduleDate.Date} có thời gian Từ {schedule.StartTime} Đến {schedule.EndTime}",
+                "Schedule");
             return true;
 
         }
@@ -69,6 +74,8 @@ namespace MediConnect.Application.Services
                 );
             await _scheduleRepository.AddAsync( newSchedule );
             await _unitOfWork.SaveChangesAsync();
+            await _notificationService.SendNotificationAsync(request.DoctorId, "Lịch Làm Việc", $"Bạn vừa được Admin xếp ca làm việc mới vào ngày {request.ScheduleDate.Date} Từ {request.StartTime} Đến {request.EndTime}",
+                "Schedule");
             return newSchedule.DoctorId;
         }
 
@@ -78,6 +85,8 @@ namespace MediConnect.Application.Services
             if (schedule == null) throw new KeyNotFoundException("Không tìm thấy lịch làm việc này trong hệ thống !");
             schedule.UpdateSchedule(request.StartTime, request.EndTime, request.MaxAppointments);
             await _unitOfWork.SaveChangesAsync();
+            await _notificationService.SendNotificationAsync(schedule.DoctorId, "Lịch Làm Việc", $"Bạn vừa được Admin cập nhật ca giờ việc mới chuyển từ {schedule.StartTime} đến" +
+                $"{schedule.EndTime} ngày {schedule.ScheduleDate.Date} sang thành từ {request.StartTime} đến {request.EndTime} ngày {schedule.ScheduleDate.Date}", "Schedule");
             return new ScheduleResponse
             {
                 Id = schedule.Id,

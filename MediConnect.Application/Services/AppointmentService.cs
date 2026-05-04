@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Net.WebSockets;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
@@ -113,6 +114,8 @@ namespace MediConnect.Application.Services
                 appointment.CheckIn(queueNumber);
                 // lưu số và chốt giao dịch (nhả khóa Database)
                 await _unitOfWork.CommitTransactionAsync();
+                await _notificationService.SendNotificationAsync(appointment.PatientId, "Check In", $"Bệnh nhân {appointment.Patient.FullName} " +
+                    $"đã hoàn tất check-in và đang chờ khám. Số thứ tự:{queueNumber}", "Appointment");
                 return queueNumber;
             }
             catch (Exception)
@@ -299,7 +302,7 @@ namespace MediConnect.Application.Services
             appointment.Reschedule(request.NewAppointmentDate, validSchedule.Id);
             await _appointmentRepository.UpdateAsync(appointment);
             await _unitOfWork.SaveChangesAsync();
-
+            await _notificationService.SendNotificationAsync(patientId, "Đặt lịch", $"Bạn vừa đổi lịch hẹn khám bệnh với Bác sĩ {appointment.Doctor.FullName} từ {appointment.AppointmentDate.TimeOfDay} sang {requestedTime}", "Đặt Lịch");
             return true;
         }
 
@@ -337,6 +340,7 @@ namespace MediConnect.Application.Services
             appointment.Cancel();
             await _appointmentRepository.UpdateAsync(appointment);
             await _unitOfWork.SaveChangesAsync();
+            await _notificationService.SendNotificationAsync((Guid)appointment.DoctorId, "Đặt lịch", $"bệnh nhân {appointment.Patient.FullName} đã hủy lịch khám ngày {appointment.AppointmentDate.Date}","Appoinment");
             return true;
         }
     }
