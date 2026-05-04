@@ -74,7 +74,7 @@ namespace MediConnect.WebApi.Controllers
             }
 
             Guid currentPatientId = Guid.Parse(userIdString);
-            var newAppointmentId = await _appointmentService.CreareAppoimentAsync(currentPatientId, request);
+            var newAppointmentId = await _appointmentService.CreateAppoimentAsync(currentPatientId, request);
             return Ok(new
             {
                 Success = true,

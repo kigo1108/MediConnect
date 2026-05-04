@@ -12,13 +12,16 @@ namespace MediConnect.Application.Services
     {
         private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IGenericRepository<MedicalRecord> _medicalRecordRepository;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
 
-        public InvoiceService(IGenericRepository<Invoice> invoiceReposytory, IUnitOfWork unitOfWork, IGenericRepository<MedicalRecord> medicalRecordRepository)
+        public InvoiceService(IGenericRepository<Invoice> invoiceReposytory, IUnitOfWork unitOfWork,
+            IGenericRepository<MedicalRecord> medicalRecordRepository, INotificationService notificationService)
         {
             _invoiceRepository = invoiceReposytory;
             _medicalRecordRepository = medicalRecordRepository;
             _unitOfWork = unitOfWork;
+            _notificationService = notificationService;
         }
 
         public async Task<bool> ConfirmPaymentAsync(Guid invoiceId)
@@ -29,6 +32,9 @@ namespace MediConnect.Application.Services
             invoice.MarkAsPaid();
 
             await _unitOfWork.SaveChangesAsync();
+            await _notificationService.SendNotificationAsync(invoice.MedicalrRecord.Appointment.PatientId,"Hóa Đơn",$"Hóa Đơn {invoiceId} của bạn đã được thanh toán thành công",
+                "Invoice");
+
             return true;
         }
 

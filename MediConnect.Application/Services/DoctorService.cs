@@ -21,10 +21,12 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<MedicalRecordAttachment> _medicalRecordAttachmentRepository;
         private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly INotificationService _notificationService;
 
         public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork,
             IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository, IGenericRepository<Invoice> invoiceRepository,
-            IGenericRepository<Medicine> medicineRepository, IGenericRepository<PrescriptionDetail> predtailRepository, IGenericRepository<MedicalRecordAttachment> medicalRecordAttachmentRepository)
+            IGenericRepository<Medicine> medicineRepository, IGenericRepository<PrescriptionDetail> predtailRepository, IGenericRepository<MedicalRecordAttachment> medicalRecordAttachmentRepository,
+            INotificationService notificationService)
         {
             _doctorRepository = doctorRepository;
             _departmentRepository = departmentRepository;
@@ -35,6 +37,7 @@ namespace MediConnect.Application.Services
             _medicineRepository = medicineRepository;
             _prescriptionDetailRepository = predtailRepository;
             _medicalRecordAttachmentRepository = medicalRecordAttachmentRepository;
+            _notificationService = notificationService;
         }
 
         public async Task<MedicalResponse> CompleteExaminationAsync(Guid DoctorID, CreateMedicalRecordRequest request)
@@ -188,6 +191,8 @@ namespace MediConnect.Application.Services
             medicalRecord.LockRecord();
             await _medicalRecordRepository.UpdateAsync(medicalRecord);
             await _unitOfWork.SaveChangesAsync();
+            await _notificationService.SendNotificationAsync(medicalRecord.Appointment.Patient.Id, "Hồ sơ bệnh án",
+                "Hồ sơ bệnh án và đơn thuốc của bạn đã được cập nhật. Vui lòng kiểm tra và thanh toán viện phí", "Appoinment");
             return true;
         }
             public async Task<bool> UpdateMedicalRecordAsync(Guid doctorId, UpdateMedicalRecord request)

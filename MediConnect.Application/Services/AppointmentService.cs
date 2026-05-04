@@ -6,6 +6,7 @@ using MediConnect.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Net.WebSockets;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
@@ -20,15 +21,18 @@ namespace MediConnect.Application.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<DoctorSchedule> _scheduleRepository;
+        private readonly INotificationService _notificationService;
 
         public AppointmentService(IGenericRepository<Appointment> appointmentRepository, IGenericRepository<Patient> patientRepository,
-            IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository, IGenericRepository<DoctorSchedule> scheduleRepository)
+            IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository,
+            IGenericRepository<DoctorSchedule> scheduleRepository, INotificationService notificationService)
         {
             _appointmentRepository = appointmentRepository;
             _departmentRepository = departmentRepository;
             _doctorRepository = doctorRepository;
             _scheduleRepository = scheduleRepository;
             _unitOfWork = unitOfWork;
+            _notificationService = notificationService;
         }
 
         public async Task<List<GetAppointment>> GetAllAppointment(Guid Id)
@@ -120,7 +124,7 @@ namespace MediConnect.Application.Services
         }
 
 
-        public async Task<Guid> CreareAppoimentAsync(Guid PatientId, CreateAppointmentRequest request)
+        public async Task<Guid> CreateAppoimentAsync(Guid PatientId, CreateAppointmentRequest request)
         {
             // khóa tránh trường hợp nhiều ng cùng tạo vào ca còn 1 slot
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -177,13 +181,15 @@ namespace MediConnect.Application.Services
                     PatientId,
                     request.DepartmentId,
                     request.DoctorId,
-                    validSchedule.Id, // <--- THÊM DÒNG NÀY VÀO TRƯỚC AppointmentDate
+                    validSchedule.Id,
                     request.AppointmentDate
                 );
 
                 await _appointmentRepository.AddAsync(appointment);
                 await _unitOfWork.SaveChangesAsync();
                 await _unitOfWork.CommitTransactionAsync();
+
+                await _notificationService.SendNotificationAsync(PatientId,"Đặt lịch", $"Bạn đã đặt lịch thành công với Bác sĩ {doctor.FullName} Vào Lúc {request.AppointmentDate}", "Đặt Lịch");
                 return appointment.Id;
             }
             catch (Exception)
