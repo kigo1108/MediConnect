@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs;
 using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
@@ -22,11 +23,12 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Invoice> _invoiceRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly INotificationService _notificationService;
+        private readonly IMapper _mapper;
 
         public DoctorService(IGenericRepository<Doctor> doctorRepository, IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork,
             IGenericRepository<Appointment> appointmentRepository, IGenericRepository<MedicalRecord> medicalRecordRepository, IGenericRepository<Invoice> invoiceRepository,
             IGenericRepository<Medicine> medicineRepository, IGenericRepository<PrescriptionDetail> predtailRepository, IGenericRepository<MedicalRecordAttachment> medicalRecordAttachmentRepository,
-            INotificationService notificationService)
+            INotificationService notificationService, IMapper mapper)
         {
             _doctorRepository = doctorRepository;
             _departmentRepository = departmentRepository;
@@ -38,6 +40,7 @@ namespace MediConnect.Application.Services
             _prescriptionDetailRepository = predtailRepository;
             _medicalRecordAttachmentRepository = medicalRecordAttachmentRepository;
             _notificationService = notificationService;
+            _mapper = mapper;
         }
 
         public async Task<MedicalResponse> CompleteExaminationAsync(Guid DoctorID, CreateMedicalRecordRequest request)
@@ -162,14 +165,9 @@ namespace MediConnect.Application.Services
                 d => d.User != null&& d.User.Roles.Contains("Doctor"),
                 d => d.Department!,
                 d => d.User!);
-            return doctors.Select(d => new DoctorResponse
-            {
-                Id = d.Id,
-                DoctorId = d.DoctoId,
-                FullName = d.FullName,
-                specialName = d.Specialty,
-                DepartmentName = d.Department != null ? d.Department.Name : "Chưa phân khoa"
-            }).ToList();
+
+             return _mapper.Map<List<DoctorResponse>>(doctors);
+           
 
         }
 
@@ -367,25 +365,7 @@ namespace MediConnect.Application.Services
                 r => r.Appointment.Patient!
             );
 
-            var responseList = new List<MedicalResponse>();
-
-            foreach (var r in records)
-            {
-                var response = new MedicalResponse
-                {
-                    id = r.Id,
-                    AppointmentId = r.AppointmentId,
-                    DoctorName = r.DoctorName,
-                    PatientName = r.Appointment.Patient?.FullName ?? "N/A",
-                    Symptoms = r.Symptoms,
-                    Diagnosis = r.Diagnosis,
-                    RecordStatus = r.Status,
-
-                };
-                responseList.Add(response);
-            }
-
-            return responseList;
+            return _mapper.Map<List<MedicalResponse>>(records);
         }
 
 
@@ -404,13 +384,7 @@ namespace MediConnect.Application.Services
         {
             var doctor = await _doctorRepository.GetByIdAsync(doctorId);
             if (doctor == null) throw new KeyNotFoundException("Không tìm thấy bác sĩ này trong hệ thống!");
-            return new DoctorProfileResponse
-            {
-                FullName = doctor.FullName,
-                Number = doctor.PhoneNumber,
-                Biography = doctor.Biography,
-                Avatar = doctor.Avatar,
-            };
+            return _mapper.Map<DoctorProfileResponse>(doctor);
         }
     }
 }

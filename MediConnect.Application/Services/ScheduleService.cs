@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs.Request;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
@@ -15,6 +16,7 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<Appointment> _appointmentsRepository;
         private readonly INotificationService _notificationService;
+        private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
 
         public ScheduleService(
@@ -22,12 +24,14 @@ namespace MediConnect.Application.Services
             IGenericRepository<Doctor> doctorRepository,
             IGenericRepository<Appointment> appointmentsRepository,
             IUnitOfWork unitOfWork,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IMapper mapper)
         {
             _scheduleRepository = scheduleRepository;
             _doctorRepository = doctorRepository;
             _appointmentsRepository = appointmentsRepository;
             _notificationService = notificationService;
+            _mapper = mapper;
             _unitOfWork = unitOfWork;
         }
 
@@ -81,22 +85,15 @@ namespace MediConnect.Application.Services
 
         public async Task<ScheduleResponse> UpdateScheduleAsync(Guid ScheduleId, UpdateScheduleRequest request)
         {
-            var schedule =await _scheduleRepository.GetByIdAsync(ScheduleId);
+            var schedules =await _scheduleRepository.FindAsync(i =>i.Id==ScheduleId,
+                s =>s.Doctor);
+            var schedule= schedules.FirstOrDefault();
             if (schedule == null) throw new KeyNotFoundException("Không tìm thấy lịch làm việc này trong hệ thống !");
             schedule.UpdateSchedule(request.StartTime, request.EndTime, request.MaxAppointments);
             await _unitOfWork.SaveChangesAsync();
             await _notificationService.SendNotificationAsync(schedule.DoctorId, "Lịch Làm Việc", $"Bạn vừa được Admin cập nhật ca giờ việc mới chuyển từ {schedule.StartTime} đến" +
                 $"{schedule.EndTime} ngày {schedule.ScheduleDate.Date} sang thành từ {request.StartTime} đến {request.EndTime} ngày {schedule.ScheduleDate.Date}", "Schedule");
-            return new ScheduleResponse
-            {
-                Id = schedule.Id,
-                DoctorId = schedule.DoctorId,
-                DoctorName = (await _doctorRepository.GetByIdAsync(schedule.DoctorId))?.FullName ?? "N/A",
-                ScheduleDate = schedule.ScheduleDate,
-                StartTime = schedule.StartTime,
-                EndTime = schedule.EndTime,
-                MaxAppointments = schedule.MaxAppointments
-            };
+            return _mapper.Map<ScheduleResponse>(schedule);
         }
 
         public async Task<List<ScheduleResponse>> GetDoctorSchedulesAsync(Guid doctorId, DateTime date, bool includeCancelled = false)
@@ -117,19 +114,8 @@ namespace MediConnect.Application.Services
                 filteredSchedules = filteredSchedules.Where(s => !s.IsCancelled);
             }
 
-            return filteredSchedules
-                .OrderBy(s => s.StartTime)
-                .Select(s => new ScheduleResponse
-                {
-                    Id = s.Id,
-                    DoctorId = s.DoctorId,
-                    DoctorName = s.Doctor != null ? s.Doctor.FullName : "N/A",
-                    ScheduleDate = s.ScheduleDate,
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
-                    MaxAppointments = s.MaxAppointments,
-                    IsCancelled = s.IsCancelled
-                }).ToList();
+            var mapped = _mapper.Map<List<ScheduleResponse>>(filteredSchedules.ToList());
+            return mapped.OrderBy(s => s.StartTime).ToList();
         }
     }
 }

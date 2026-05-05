@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
 using System;
@@ -10,10 +11,12 @@ namespace MediConnect.Application.Services
     public class MedicineService : IMedicineService
     {
         private readonly IGenericRepository<Medicine> _medicineRepository;
+        private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
-        public MedicineService(IGenericRepository<Medicine> medicineRepository, IUnitOfWork unitOfWork)
+        public MedicineService(IGenericRepository<Medicine> medicineRepository, IUnitOfWork unitOfWork, IMapper mapper)
         {
             _medicineRepository = medicineRepository;
+            _mapper = mapper;
             _unitOfWork = unitOfWork;
         }
         public async Task<bool> CreateMedicine(CreateMedicineRequest request)
@@ -41,15 +44,7 @@ namespace MediConnect.Application.Services
             {
                 throw new KeyNotFoundException("Không tìm thấy thuốc nào trong hệ thống.");
             }
-            return medicines.Select(m => new MedicineResponse
-            {
-                Id = m.Id,
-                Name = m.Name,
-                UnitPrice = m.UnitPrice,
-                StockQuantity = m.StockQuantity,
-                Unit = m.Unit,
-                IsActive =m.IsActive
-            }).ToList();
+            return _mapper.Map<List<MedicineResponse>>(medicines);
         }
 
         public async Task<bool> ToggleActiveMedicine(Guid id, bool status)
@@ -81,14 +76,7 @@ namespace MediConnect.Application.Services
                 medicine.UpdateUnitPrice(request.NewPrice);
                 await _medicineRepository.UpdateAsync(medicine);
                 await _unitOfWork.SaveChangesAsync();
-                return new MedicineResponse
-                {
-                    Id = medicine.Id,
-                    Name = medicine.Name,
-                    UnitPrice = medicine.UnitPrice,
-                    StockQuantity = medicine.StockQuantity,
-                    Unit = medicine.Unit
-                };
+                return _mapper.Map<MedicineResponse>(medicine);
 
             }
         }
@@ -107,14 +95,8 @@ namespace MediConnect.Application.Services
             medicine.UpdateStock(request.AddedQuantity);
             await _medicineRepository.UpdateAsync(medicine);
             await _unitOfWork.SaveChangesAsync();
-            return new MedicineResponse
-            {
-                Id = medicine.Id,
-                Name = medicine.Name,
-                UnitPrice = medicine.UnitPrice,
-                StockQuantity = medicine.StockQuantity,
-                Unit = medicine.Unit
-            };
+            return _mapper.Map<MedicineResponse>(medicine);
+
         }
     }
 }

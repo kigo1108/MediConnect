@@ -3,6 +3,7 @@ using MediConnect.WebApi.Extensions;
 using MediConnect.WebApi.Middlewares;
 using Serilog;
 using Serilog.Events;
+
 using MediConnect.Application.Hubs;
 
 Log.Logger = new LoggerConfiguration()
@@ -45,6 +46,7 @@ try
 
     // 4. Đăng ký SignalR
     builder.Services.AddSignalR();
+
 
     var app = builder.Build();
 

@@ -9,7 +9,7 @@ namespace MediConnect.Domain.Entities
     public class Doctor
     {
         public Guid Id { get; private set; }
-        public string DoctoId { get; private set; } = null!;
+        public string DoctorId { get; private set; } = null!;
         public string FullName { get; private set; } = null!;
         public string Specialty { get; private set; } = null!;
         public Guid? DepartmentId { get; private set; }
@@ -31,7 +31,7 @@ namespace MediConnect.Domain.Entities
             if (departmentId == Guid.Empty) throw new ArgumentException("DepartmentId không hợp lệ.");
             Id = id;
             FullName = name;
-            DoctoId = doctorId;
+            DoctorId = doctorId;
             Specialty = specialty;
             DepartmentId = departmentId;
         }

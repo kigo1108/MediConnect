@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs.Request;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
@@ -12,12 +13,15 @@ namespace MediConnect.Application.Services
     {
         private readonly IGenericRepository<Department> _departmentRepository;
         private readonly IGenericRepository<Appointment> _appointmentRepository;
+        private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
 
-        public DepartmentService(IGenericRepository<Department> departmentRepository, IGenericRepository<Appointment> appointmentRepository, IUnitOfWork unitOfWork)
+        public DepartmentService(IGenericRepository<Department> departmentRepository, IGenericRepository<Appointment> appointmentRepository,
+            IUnitOfWork unitOfWork, IMapper mapper)
         {
             _departmentRepository = departmentRepository;
             _appointmentRepository = appointmentRepository;
+            _mapper = mapper;
             _unitOfWork = unitOfWork;
         }
         public async Task<Guid> CreateDepartmentAsync(CreateDepartmentRequest request)
@@ -42,13 +46,7 @@ namespace MediConnect.Application.Services
         {
             var departments = await _departmentRepository.GetAllWithDeletedAsync();
 
-            return departments.Select(d => new DepartmentResponse
-            {
-                Id = d.Id,
-                Name = d.Name,
-                Description = d.Description,
-                IsDeleted = d.IsDeleted
-            }).ToList();
+            return _mapper.Map<List<DepartmentResponse>>(departments);
         }
 
         public async Task<bool> UpdateDepartmentAsync(UpdateDepartmentRequest request)

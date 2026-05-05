@@ -98,7 +98,7 @@ namespace MediConnect.Infrastructure.Migrations
                     b.Property<Guid?>("DepartmentId")
                         .HasColumnType("char(36)");
 
-                    b.Property<string>("DoctoId")
+                    b.Property<string>("DoctorId")
                         .IsRequired()
                         .HasColumnType("longtext");
 

@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs.Response;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
 using System;
@@ -14,17 +15,19 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<MedicalRecord> _medicalRecordRepository;
         private readonly IGenericRepository<User> _userRepository;
         private readonly INotificationService _notificationService;
+        private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
 
         public InvoiceService(IGenericRepository<Invoice> invoiceReposytory, IUnitOfWork unitOfWork,
             IGenericRepository<MedicalRecord> medicalRecordRepository, INotificationService notificationService,
-            IGenericRepository<User> userRepository)
+            IGenericRepository<User> userRepository, IMapper mapper)
         {
             _invoiceRepository = invoiceReposytory;
             _medicalRecordRepository = medicalRecordRepository;
             _unitOfWork = unitOfWork;
             _notificationService = notificationService;
             _userRepository = userRepository;
+            _mapper = mapper;
         }
 
         public async Task<bool> ConfirmPaymentAsync(Guid invoiceId)
@@ -60,27 +63,13 @@ namespace MediConnect.Application.Services
 
             // 2. Lọc ngay từ Database dựa trên tham số truyền vào
             var invoices = await _invoiceRepository.FindAsync(
-                i => recordIds.Contains(i.MedicalRecordId) && (!onlyUnpaid || i.PaymentStatus == "Unpaid")
+                i => recordIds.Contains(i.MedicalRecordId) && (!onlyUnpaid || i.PaymentStatus == "Unpaid"),
+                i => i.MedicalrRecord,
+                i => i.MedicalrRecord.Appointment,
+                i => i.MedicalrRecord.Appointment.Patient
             );
-            return invoices.Select(i =>
-            {
-                // Tìm bệnh án tương ứng để lấy thông tin bệnh nhân và ngày tạo
-                var record = medicalRecords.FirstOrDefault(m => m.Id == i.MedicalRecordId);
-
-                return new InvoiceResponse
-                {
-                    Id = i.Id,
-                    MedicalRecordId = i.MedicalRecordId,
-                    // Kiểm tra null để tránh lỗi crash nếu không tìm thấy record
-                    PatientName = record?.Appointment?.Patient?.FullName ?? "N/A",
-                    ConsultationFee = i.ConsultationFee,
-                    MedicineFee = i.MedicineFee,
-                    SubclinicalFee = i.SubclinicalFee,
-                    // Gán trạng thái thanh toán từ Entity sang DTO
-                    IsPaid = i.PaymentStatus,
-                    CreatedAt = record?.CreatedAt ?? DateTime.MinValue
-                };
-            }).OrderByDescending(i => i.CreatedAt).ToList();
+            var mappedInvoices = _mapper.Map<List<InvoiceResponse>>(invoices);
+            return mappedInvoices.OrderByDescending(i => i.CreatedAt).ToList();
         }
 
       
@@ -105,18 +94,16 @@ namespace MediConnect.Application.Services
             await _unitOfWork.SaveChangesAsync();
             var admins = await _userRepository.FindAsync(a => a.Roles.Contains("Admin"));
 
-            //TỐI ƯU HIỆU NĂNG: GỬI THÔNG BÁO SONG SONG CÙNG LÚC
-            var notificationTasks = admins.Select(admin =>
-                _notificationService.SendNotificationAsync(
+            foreach (var admin in admins)
+            {
+                // Chạy xong người này mới gửi người tiếp theo, không bị tranh giành DbContext
+                await _notificationService.SendNotificationAsync(
                     admin.Id,
                     "Yêu cầu thanh toán",
                     $"Bệnh nhân {invoice.MedicalrRecord.Appointment.Patient.FullName} vừa gửi yêu cầu thanh toán cho hóa đơn {invoiceId}. Vui lòng kiểm tra và xác nhận.",
                     "Invoice"
-                )
-            );
-
-            // Chạy tất cả các task gửi thông báo cùng một thời điểm
-            await Task.WhenAll(notificationTasks);
+                );
+            }
             return true;
         }
 
@@ -131,17 +118,8 @@ namespace MediConnect.Application.Services
                 i => i.MedicalrRecord.Appointment.Patient
             );
 
-            return pendingInvoices.Select(i => new InvoiceResponse
-            {
-                Id = i.Id,
-                MedicalRecordId = i.MedicalRecordId,
-                PatientName = i.MedicalrRecord.Appointment.Patient.FullName,
-                ConsultationFee = i.ConsultationFee,
-                MedicineFee = i.MedicineFee,
-                SubclinicalFee = i.SubclinicalFee,
-                IsPaid = i.PaymentStatus, // Sẽ mang giá trị "Pending"
-                CreatedAt = i.MedicalrRecord.CreatedAt // Lấy ngày tạo từ MedicalRecord để xếp theo thứ tự yêu cầu
-            }).OrderBy(i => i.CreatedAt).ToList(); // Xếp ai yêu cầu trước thì lên đầu
+            var mapped = _mapper.Map<List<InvoiceResponse>>(pendingInvoices);
+            return mapped.OrderBy(i => i.CreatedAt).ToList();
         }
     }
     }

@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs.Request;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Constants;
@@ -19,9 +20,10 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Department> _departmentRepository;
         private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
         public AdminService(IGenericRepository<Patient> patientRepository, IGenericRepository<Appointment> appointmentRepository, IGenericRepository<Doctor> doctorRepository,
             IUnitOfWork unitOfWork, IGenericRepository<Invoice> invoiceRepository, IGenericRepository<User> userRepository, IGenericRepository<Department> departmentRepository,
-            INotificationService notificationService)
+            INotificationService notificationService, IMapper mapper)
         {
             _patientRepository = patientRepository;
             _appointmentRepository = appointmentRepository;
@@ -31,6 +33,7 @@ namespace MediConnect.Application.Services
             _userRepository = userRepository;
             _departmentRepository = departmentRepository;
             _notificationService = notificationService;
+            _mapper = mapper;
         }
 
         public async Task<DashboardStatsResponse> GetDashboardStatsAsync()
@@ -142,13 +145,9 @@ namespace MediConnect.Application.Services
                string.IsNullOrEmpty(searchTerm) ||
                u.FullName.Contains(searchTerm) ||
                u.UserName.StartsWith(searchTerm));
-            return users.Select(u => new UserResponse
-            {
-                UserId = u.Id,
-                FullName = u.FullName,
-                UserName = u.UserName
-            }).ToList();
 
+
+            return _mapper.Map<List<UserResponse>>(users);
         }
 
         public async Task<List<PatientAdminResponse>> GetPatientAsync(string? searchTerm)
@@ -160,16 +159,18 @@ namespace MediConnect.Application.Services
           && p.User.Roles=="Patient",
         p => p.Appointments,
         p =>p.User);
+            var patientAdminResponse = _mapper.Map<List<PatientAdminResponse>>(patient);
+            return patientAdminResponse.OrderByDescending(p => p.CreatedAt).ToList();
 
-            return patient.Select(p => new PatientAdminResponse
-            {
-                PatientId = p.Id,
-                PatientName = p.FullName,
-                PhoneNumber = p.PhoneNumber!,
-                TotalAppointments = p.Appointments?.Count ?? 0,
-                IsLocked = p.User?.IsLocked ??false,
-                CreatedAt = p.User?.CreatedAt ??DateTime.UtcNow
-            }).OrderByDescending(p => p.CreatedAt).ToList();
+            //return patient.Select(p => new PatientAdminResponse
+            //{
+            //    PatientId = p.Id,
+            //    PatientName = p.FullName,
+            //    PhoneNumber = p.PhoneNumber!,
+            //    TotalAppointments = p.Appointments?.Count ?? 0,
+            //    IsLocked = p.User?.IsLocked ??false,
+            //    CreatedAt = p.User?.CreatedAt ??DateTime.UtcNow
+            //}).OrderByDescending(p => p.CreatedAt).ToList();
         }
 
         public async Task<bool> TooglePatientLockAsync(Guid PatientId)

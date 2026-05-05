@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs;
 using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
@@ -23,10 +24,12 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Doctor> _doctorRepository;
         private readonly IGenericRepository<DoctorSchedule> _scheduleRepository;
         private readonly INotificationService _notificationService;
+        private readonly IMapper _mapper;
 
         public AppointmentService(IGenericRepository<Appointment> appointmentRepository, IGenericRepository<Patient> patientRepository,
             IGenericRepository<Department> departmentRepository, IUnitOfWork unitOfWork, IGenericRepository<Doctor> doctorRepository,
-            IGenericRepository<DoctorSchedule> scheduleRepository, INotificationService notificationService)
+            IGenericRepository<DoctorSchedule> scheduleRepository, INotificationService notificationService,
+            IMapper mapper)
         {
             _appointmentRepository = appointmentRepository;
             _departmentRepository = departmentRepository;
@@ -34,6 +37,7 @@ namespace MediConnect.Application.Services
             _scheduleRepository = scheduleRepository;
             _unitOfWork = unitOfWork;
             _notificationService = notificationService;
+            _mapper = mapper;
         }
 
         public async Task<List<GetAppointment>> GetAllAppointment(Guid Id)
@@ -43,21 +47,10 @@ namespace MediConnect.Application.Services
                 t => t.Patient,
                 t => t.Department,
                 t => t.Doctor);
-            var myAppointmet = allAppointment
-                .OrderByDescending(t => t.AppointmentDate)
-                .Select(a => new GetAppointment
-                {
-                    PatientName = a.Patient?.FullName ?? "N/A",
-                    DepartmentName = a.Department?.Name ?? "Khoa đã xóa",
-                    AppointmentDate = a.AppointmentDate,
-                    DoctorName = a.Doctor?.FullName ?? "Chưa xếp bác sĩ",
-                    AppointmentId = a.Id,
-                    QueueNumber = a.QueueNumber,
-                    Status = a.Status.ToString()
+            var sortedAppoiment = allAppointment
+                .OrderByDescending(t => t.AppointmentDate).ToList();
 
-                }).ToList();
-
-            return myAppointmet;
+            return _mapper.Map<List<GetAppointment>>(sortedAppoiment);
         }
 
         public async Task<int> CheckInPatientAsync(Guid appointmentId, Guid currentPatientId)
@@ -67,7 +60,10 @@ namespace MediConnect.Application.Services
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
-                var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
+                var appointments = await _appointmentRepository.FindAsync(
+                    i => i.Id == appointmentId,
+                    i => i.Patient!);
+                var appointment = appointments.FirstOrDefault();
                 if (appointment == null)
                 {
                     throw new KeyNotFoundException("Không tìm thấy lịch hẹn");
@@ -114,7 +110,7 @@ namespace MediConnect.Application.Services
                 appointment.CheckIn(queueNumber);
                 // lưu số và chốt giao dịch (nhả khóa Database)
                 await _unitOfWork.CommitTransactionAsync();
-                await _notificationService.SendNotificationAsync(appointment.PatientId, "Check In", $"Bệnh nhân {appointment.Patient.FullName} " +
+                await _notificationService.SendNotificationAsync((Guid)appointment.DoctorId, "Check In", $"Bệnh nhân {appointment.Patient.FullName} " +
                     $"đã hoàn tất check-in và đang chờ khám. Số thứ tự:{queueNumber}", "Appointment");
                 return queueNumber;
             }
@@ -219,16 +215,10 @@ namespace MediConnect.Application.Services
                 t => t.Patient
                 );
             var response = waitingPatients
-                .OrderBy(t => t.QueueNumber) // Sắp xếp theo thời gian hẹn để bác sĩ biết ai đến trước ai đến sau
-                .Select(a => new WaitingPatientResponse
-                {
-                    AppointmentId = a.Id,
-                    PatientName = a.Patient.FullName,
-                    QueueNumber = a.QueueNumber.Value,
-                    AppointmentTime = a.AppointmentDate.TimeOfDay
-                }).ToList();
+                .OrderBy(t => t.QueueNumber).ToList(); // Sắp xếp theo thời gian hẹn để bác sĩ biết ai đến trước ai đến sau
+                
 
-            return response;
+            return _mapper.Map<List<WaitingPatientResponse>>(response);
         }
 
         // Hàm lấy lịch sử khám bệnh của một bệnh nhân
@@ -240,21 +230,8 @@ namespace MediConnect.Application.Services
                 t => t.Doctor,
                 t => t.MedicalRecord
                 );
-            return historys
-                .OrderByDescending(t => t.AppointmentDate)
-                .Select(h => new MedicalHistoryResponse
-                {
-                    AppointmentId = h.Id,
-                    AppointmentDate = h.AppointmentDate,
-                    DepartmentName = h.Department != null
-                ? (h.Department.IsDeleted ? $"{h.Department.Name} (Đã xóa)" : h.Department.Name)
-                : "Khoa không xác định",
-                    MedicalRecordId = h.MedicalRecord != null ? h.MedicalRecord.Id : Guid.Empty,
-                    DoctorName = h.Doctor != null ? h.Doctor.FullName : "chưa xắp xếp",
-                    Symptoms = h.MedicalRecord != null ? h.MedicalRecord.Symptoms : "N/A",
-                    Diagnosis = h.MedicalRecord != null ? h.MedicalRecord.Diagnosis : "N/A",
-                    //Prescription = h.MedicalRecord != null ? h.MedicalRecord.Prescription : "N/A"
-                }).ToList();
+            var sortedHistory = historys.OrderByDescending(t => t.AppointmentDate).ToList();
+            return _mapper.Map<List<MedicalHistoryResponse>>(sortedHistory);
         }
 
         //Update: Tính năng đổi lịch hẹn (Reschedule)
@@ -265,12 +242,9 @@ namespace MediConnect.Application.Services
             if (appointment == null) throw new KeyNotFoundException("Không tìm thấy lịch hẹn này.");
             if (appointment.PatientId != patientId) throw new UnauthorizedAccessException("Bạn không có quyền đổi lịch của người khác!");
 
-            if (request.NewAppointmentDate.Date < DateTime.UtcNow.Date)
+            if (request.NewAppointmentDate < DateTime.Now)
                 throw new InvalidOperationException("Không thể đổi sang ngày trong quá khứ!");
 
-
-            if (request.NewAppointmentDate <= appointment.AppointmentDate)
-                throw new InvalidOperationException("Ngày mới phải sau ngày hiện tại!");
             // 2. Tách Ngày và Giờ MỚI
             var requestedDate = request.NewAppointmentDate.Date;
             var requestedTime = request.NewAppointmentDate.TimeOfDay;
@@ -298,11 +272,12 @@ namespace MediConnect.Application.Services
                 throw new InvalidOperationException("Rất tiếc! Ca làm việc này đã nhận đủ bệnh nhân. Vui lòng chọn giờ khác.");
             }
 
-            // 5. Mọi thứ hợp lệ -> Cho phép đổi giờ
+            // 5. Mọi thứ hợp lệ -> Cho phép đổi giờ4
+            await _notificationService.SendNotificationAsync(patientId, "Đặt lịch", $"Bạn vừa đổi lịch hẹn khám bệnh với Bác sĩ từ {appointment.AppointmentDate.TimeOfDay} sang {requestedTime}", "Đặt Lịch");
             appointment.Reschedule(request.NewAppointmentDate, validSchedule.Id);
             await _appointmentRepository.UpdateAsync(appointment);
             await _unitOfWork.SaveChangesAsync();
-            await _notificationService.SendNotificationAsync(patientId, "Đặt lịch", $"Bạn vừa đổi lịch hẹn khám bệnh với Bác sĩ {appointment.Doctor.FullName} từ {appointment.AppointmentDate.TimeOfDay} sang {requestedTime}", "Đặt Lịch");
+                
             return true;
         }
 
@@ -318,23 +293,15 @@ namespace MediConnect.Application.Services
             var appointment = appointments.FirstOrDefault();
 
             if (appointment == null) throw new KeyNotFoundException("Không tìm thấy lịch hẹn này.");
-
-            return new AppointmentReponse
-            {
-                AppointmentId = appointment.Id,
-                PatientId = appointment.PatientId,
-                DoctorId = appointment.DoctorId,
-                PatientName = appointment.Patient?.FullName ?? "N/A",
-                DoctorName = appointment.Doctor?.FullName ?? "N/A",
-                DepartmentName = appointment.Department?.Name ?? "N/A",
-                AppointmentDate = appointment.AppointmentDate,
-                Status = appointment.Status
-            };
+            return _mapper.Map<AppointmentReponse>(appointment);
         }
 
         public async Task<bool> CancelAppointmentAsync(Guid patientId, Guid appointmentId)
         {
-            var appointment = await _appointmentRepository.GetByIdAsync(appointmentId);
+            var appointments = await _appointmentRepository.FindAsync(
+                i => i.Id == appointmentId,
+                i => i.Patient!);
+            var appointment = appointments.FirstOrDefault();
             if (appointment == null) throw new KeyNotFoundException("Không tìm thấy lịch hẹn này.");
             if (appointment.PatientId != patientId) throw new UnauthorizedAccessException("Bạn không có quyền hủy lịch của người khác!");
             appointment.Cancel();

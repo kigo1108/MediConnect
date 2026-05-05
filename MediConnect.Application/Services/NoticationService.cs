@@ -18,9 +18,21 @@ namespace MediConnect.Application.Services
             _hubcontext = hubContext;
             _unitOfWork = unitOfWork;
         }
-        public Task<IEnumerable<Notification>> GetMyUnReadNoticationAsync(Guid userId)
+
+        public async Task<List<Notification>> GetMyNotificationsAsync(Guid id)
         {
-            throw new NotImplementedException();
+            var notifications= await _notificationRepository.FindAsync(d => d.UserId == id);
+            return notifications.OrderByDescending(n => n.CreatedAt).ToList();
+        }
+
+        public async Task<bool> MarkAsReadAsync(Guid notificationId)
+        {
+            var notification = await _notificationRepository.GetByIdAsync(notificationId);
+            if (notification == null) return false;
+            notification.MarkRead();
+            await _notificationRepository.UpdateAsync(notification);
+            await _unitOfWork.SaveChangesAsync();
+            return true;
         }
 
         public async Task SendNotificationAsync(Guid userId, string title, string message, string type)

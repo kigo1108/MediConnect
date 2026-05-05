@@ -1,6 +1,8 @@
 ﻿using MediConnect.Application.Interfaces;
 using MediConnect.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
+using MediConnect.Application.Mappings;
+using System.Reflection;
 
 namespace Microsoft.Extensions.DependencyInjection
 {
@@ -31,6 +33,11 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddScoped<IAdminService, AdminService>();
             // Dang ki Di cho NotificationService
             services.AddScoped<INotificationService, NotificationService>();
+
+            services.AddAutoMapper(cfg =>
+            {
+                cfg.AddProfile<MappingProfile>();
+            });
             return services;
         }
     }

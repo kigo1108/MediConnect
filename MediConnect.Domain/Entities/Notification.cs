@@ -27,6 +27,10 @@ namespace MediConnect.Domain.Entities
             IsRead = false;
         }
 
+        public void MarkRead()
+        {
+            IsRead = true;
+        }
 
     }
 }

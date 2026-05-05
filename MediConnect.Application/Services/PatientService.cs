@@ -1,4 +1,5 @@
-﻿using MediConnect.Application.DTOs.Request;
+﻿using AutoMapper;
+using MediConnect.Application.DTOs.Request;
 using MediConnect.Application.DTOs.Response;
 using MediConnect.Application.Interfaces;
 using MediConnect.Domain.Entities;
@@ -14,12 +15,15 @@ namespace MediConnect.Application.Services
         private readonly IGenericRepository<Patient> _patientRepository;
         private readonly IGenericRepository<MedicalRecord> _medicalRecordRepository;
         private readonly IGenericRepository<Medicine> _medicineRepository;
+        private readonly IMapper _mapper;
         private readonly IUnitOfWork _unitOfWork;
-        public PatientService(IGenericRepository<Patient> patientRepository,  IUnitOfWork unitOfWork, IGenericRepository<MedicalRecord> medicalRecordRepository, IGenericRepository<Medicine> medicineRepository)
+        public PatientService(IGenericRepository<Patient> patientRepository,  IUnitOfWork unitOfWork, IMapper mapper,
+            IGenericRepository<MedicalRecord> medicalRecordRepository, IGenericRepository<Medicine> medicineRepository)
         {
             _patientRepository = patientRepository;
             _unitOfWork = unitOfWork;
-                _medicalRecordRepository = medicalRecordRepository;
+            _medicalRecordRepository = medicalRecordRepository;
+            _mapper = mapper;
             _medicineRepository = medicineRepository;
         }
 
@@ -77,16 +81,9 @@ namespace MediConnect.Application.Services
         public async Task<PatientReponse> GetMyProfile(Guid Id)
         {
             var patient = await _patientRepository.GetByIdAsync(Id);
-            return new PatientReponse
-            {
-                FullName=patient?.FullName,
-                DateOfBirth =patient?.DateOfBirth,
-                NationalId = patient?.NationalId,
-                PhoneNumber = patient?.PhoneNumber,
-                sex = patient?.IsMale == true ? "Nam" : "Nữ"
-            };
+            return _mapper.Map<PatientReponse>(patient);
 
-            
+
         }
 
         public async Task<bool> UpdateProfilePatientAsync(Guid Id, UpdatePatientProfileRequest request)
