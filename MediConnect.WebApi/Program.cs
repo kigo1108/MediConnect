@@ -1,10 +1,11 @@
+using Hangfire;
 using MediConnect.Application.Hubs;
+using MediConnect.Application.Hubs;
+using MediConnect.Application.Interfaces;
 using MediConnect.WebApi.Extensions;
 using MediConnect.WebApi.Middlewares;
 using Serilog;
 using Serilog.Events;
-
-using MediConnect.Application.Hubs;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
@@ -37,7 +38,7 @@ try
     builder.Services.AddControllers();
 
     // 2. Đăng ký các Layer (Não bộ & Tay chân)
-    builder.Services.AddApplicationServices();
+    builder.Services.AddApplicationServices(builder.Configuration);
     builder.Services.AddInfrastructureServices(builder.Configuration);
 
     // 3. Đăng ký Swagger & JWT (Từ các file Extensions)
@@ -47,6 +48,8 @@ try
     // 4. Đăng ký SignalR
     builder.Services.AddSignalR();
 
+
+    builder.Services.AddMemoryCache();
 
     var app = builder.Build();
 
@@ -77,6 +80,17 @@ try
 
     // 4. Đích đến
     app.MapControllers();
+
+    // 5. Hangfire
+    app.UseHangfireDashboard();
+    RecurringJob.AddOrUpdate<IAppointmentCleanupService>(
+    "daily-cleanup-appointments",
+    service => service.CleanupPendingAppointmentsAsync(),
+    "59 23 * * *", // Mã Cron: Phút 59, Giờ 23, Mỗi ngày
+    new RecurringJobOptions
+    {
+        TimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time") // ép múi giờ việt nam!
+    });
 
     app.Run();
 }

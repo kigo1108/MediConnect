@@ -10,6 +10,8 @@ namespace MediConnect.Application.Interfaces
     {
         Task<string> Login(string username, string password);
         Task<string> RegisterAsync(RegisterRequest request);
-        
+        Task<bool> VerifyOtpAsync(string email, string otp);
+
+
     }
 }

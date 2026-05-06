@@ -55,7 +55,7 @@ namespace MediConnect.Application.Services
 
         public async Task<int> CheckInPatientAsync(Guid appointmentId, Guid currentPatientId)
         {
-            //1. KHỞI ĐỘNG TRANSACTION BẢO VỆ CẤP ĐỘ CAO NHẤT (Khóa Database)
+            //1. KHỞI ĐỘNG - BẢO VỆ CẤP ĐỘ CAO NHẤT (Khóa Database)
             // Serializable sẽ ép các luồng (Thread) phải chạy nối đuôi nhau, không được chạy song song.
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable);
             try

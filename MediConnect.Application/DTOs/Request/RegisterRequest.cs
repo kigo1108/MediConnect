@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Reflection.Emit;
 using System.Text;
 
 namespace MediConnect.Application.DTOs.Request
@@ -10,6 +11,7 @@ namespace MediConnect.Application.DTOs.Request
         public string Password { get; set; } = string.Empty;
 
         public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
 
     }
 }
