@@ -35,25 +35,7 @@ namespace MediConnect.Application.Services
             _config = config;
         }
 
-        public async Task<bool> ConfirmPaymentAsync(Guid invoiceId)
-        {
-            var invoices = await _invoiceRepository.FindAsync(
-                i => i.Id == invoiceId,
-                i => i.MedicalrRecord!,                    // Nạp bệnh án
-                i => i.MedicalrRecord.Appointment!,        // Nạp lịch hẹn
-                i => i.MedicalrRecord.Appointment.Patient! // Nạp bệnh nhân
-            );
-            var invoice = invoices.FirstOrDefault();
-            if (invoice == null) return false;
-
-            invoice.MarkAsPaid();
-
-            await _unitOfWork.SaveChangesAsync();
-            await _notificationService.SendNotificationAsync(invoice.MedicalrRecord.Appointment.PatientId,"Hóa Đơn",$"Hóa Đơn {invoiceId} của bạn đã được thanh toán thành công",
-                "Invoice");
-
-            return true;
-        }
+        
 
         public async Task<List<InvoiceResponse>> GetInvoicesByPatientAsync(Guid patientId, bool onlyUnpaid = false)
         {
@@ -80,53 +62,6 @@ namespace MediConnect.Application.Services
       
 
 
-        // 1. Dành cho BỆNH NHÂN: Gửi yêu cầu thanh toán
-        public async Task<bool> RequestPaymentAsync(Guid invoiceId)
-        {
-            var invoices = await _invoiceRepository.FindAsync(
-                i => i.Id == invoiceId,
-                i => i.MedicalrRecord!,                    // Nạp bệnh án
-                i => i.MedicalrRecord.Appointment!,        // Nạp lịch hẹn
-                i => i.MedicalrRecord.Appointment.Patient! // Nạp bệnh nhân
-            );
-            var invoice = invoices.FirstOrDefault();
-            if (invoice == null) return false;
-
-            // Chuyển trạng thái sang Pending
-            invoice.SetPending();
-            
-            await _invoiceRepository.UpdateAsync(invoice);
-            await _unitOfWork.SaveChangesAsync();
-            var admins = await _userRepository.FindAsync(a => a.Roles.Contains("Admin"));
-
-            foreach (var admin in admins)
-            {
-                // Chạy xong người này mới gửi người tiếp theo, không bị tranh giành DbContext
-                await _notificationService.SendNotificationAsync(
-                    admin.Id,
-                    "Yêu cầu thanh toán",
-                    $"Bệnh nhân {invoice.MedicalrRecord.Appointment.Patient.FullName} vừa gửi yêu cầu thanh toán cho hóa đơn {invoiceId}. Vui lòng kiểm tra và xác nhận.",
-                    "Invoice"
-                );
-            }
-            return true;
-        }
-
-         //2. Dành cho ADMIN / THU NGÂN: Lấy danh sách đang chờ duyệt
-        public async Task<List<InvoiceResponse>> GetPendingInvoicesAsync()
-        {
-            // Lọc trực tiếp những hóa đơn có chữ "Pending"
-            var pendingInvoices = await _invoiceRepository.FindAsync(
-                i => i.PaymentStatus == "Pending",
-                i => i.MedicalrRecord,
-                i => i.MedicalrRecord.Appointment,
-                i => i.MedicalrRecord.Appointment.Patient
-            );
-
-            var mapped = _mapper.Map<List<InvoiceResponse>>(pendingInvoices);
-            return mapped.OrderBy(i => i.CreatedAt).ToList();
-        }
-
         public async Task<string> CreatePaymentUrlAsync(Guid invoiceId, string ipAddress)
         {
             var invoice = await _invoiceRepository.GetByIdAsync(invoiceId);
@@ -145,7 +80,8 @@ namespace MediConnect.Application.Services
             vnpay.AddRequestData("vnp_OrderInfo", $"Thanh toan hoa don {invoice.Id}");
             vnpay.AddRequestData("vnp_OrderType", "other"); // Loại hàng hóa y tế
             vnpay.AddRequestData("vnp_ReturnUrl", _config["VnPay:ReturnUrl"]);
-            vnpay.AddRequestData("vnp_TxnRef", invoice.Id.ToString()); // Mã hóa đơn làm mã giao dịch
+            string uniqueTxnRef = $"{invoice.Id}_{DateTime.Now.Ticks}";
+            vnpay.AddRequestData("vnp_TxnRef", uniqueTxnRef);
 
             string paymentUrl = vnpay.CreateRequestUrl(_config["VnPay:BaseUrl"], _config["VnPay:HashSecret"]);
             return paymentUrl;
@@ -173,7 +109,9 @@ namespace MediConnect.Application.Services
 
             if (vnp_ResponseCode == "00") // 00 là thanh toán thành công
             {
-                var invoiceId = Guid.Parse(vnp_TxnRef);
+                string originalInvoiceIdStr = vnp_TxnRef.Split('_')[0];
+
+                var invoiceId = Guid.Parse(originalInvoiceIdStr);
                 var invoice = await _invoiceRepository.GetByIdAsync(invoiceId);
 
                 if (invoice != null && invoice.PaymentStatus != "Paid")

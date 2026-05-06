@@ -41,37 +41,34 @@ namespace MediConnect.WebApi.Controllers
         }
 
 
-        /// <summary>
-        /// Đồng ý cho thanh toán hóa đơn
-        /// </summary>
-        [HttpPost("confirm-payment/{id}")]
-        [Authorize(Roles = AppRoles.Admin)] // Chỉ Admin/Lễ tân mới được xác nhận tiền
-        public async Task<IActionResult> ConfirmPayment(Guid id)
+        // 1. Bệnh nhân bấm nút -> Gọi API này để lấy cái Link VNPay
+        [HttpPost("create-payment-url/{invoiceId}")]
+        [Authorize(Roles = "Patient")]
+        public async Task<IActionResult> CreatePaymentUrl(Guid invoiceId)
         {
-            var result = await _invoiceService.ConfirmPaymentAsync(id);
-            return Ok(new { Success = result, Message = result ? "Đã thanh toán" : "Lỗi" });
-        }
-        /// <summary>
-        /// cho Bệnh nhân nhấn "Thanh toán"
-        /// </summary>
-        [HttpPost("request-payment/{invoiceId}")]
-        public async Task<IActionResult> RequestPayment(Guid invoiceId)
-        {
-            var result = await _invoiceService.RequestPaymentAsync(invoiceId);
-            if (!result) return BadRequest(new { Success = false, Message = "Lỗi khi gửi yêu cầu." });
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            var ipAddress = (string.IsNullOrEmpty(remoteIp) || remoteIp == "::1") ? "127.0.0.1" : remoteIp;
 
-            return Ok(new { Success = true, Message = "Đã gửi yêu cầu thanh toán tới thu ngân!" });
+            var url = await _invoiceService.CreatePaymentUrlAsync(invoiceId, ipAddress);
+            return Ok(new { paymentUrl = url });
         }
 
-        /// <summary>
-        /// cho Admin/Thu ngân xem danh sách chờ
-        /// </summary>
-        [HttpGet("pending-invoices")]
-        [Authorize(Roles = AppRoles.Admin)] // Chỉ Admin mới được xem
-        public async Task<IActionResult> GetPendingInvoices()
+        // 2. Quẹt thẻ xong VNPay sẽ ném user về cái link này
+        [HttpGet("vnpay-return")]
+        [AllowAnonymous]
+        public async Task<IActionResult> VnPayReturn()
         {
-            var data = await _invoiceService.GetPendingInvoicesAsync();
-            return Ok(new { Success = true, Data = data });
+            // Lấy toàn bộ tham số trên URL do VNPay nhét vào
+            var queryDictionary = HttpContext.Request.Query;
+
+            bool isSuccess = await _invoiceService.ProcessVnPayReturnAsync(queryDictionary);
+
+            if (isSuccess)
+            {
+                return Redirect("http://localhost:5173/payment-success");
+            }
+
+            return Redirect("http://localhost:5173/payment-failed");
         }
     }
 }
