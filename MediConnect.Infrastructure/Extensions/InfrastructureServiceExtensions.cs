@@ -15,7 +15,11 @@ namespace Microsoft.Extensions.DependencyInjection
             var connectionString = config.GetConnectionString("DefaultConnection");
 
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+    options.UseMySql(
+        connectionString,
+        ServerVersion.AutoDetect(connectionString),
+        b => b.MigrationsAssembly("MediConnect.Infrastructure") // <--- CHÍNH LÀ DÒNG CHỈ ĐIỂM NÀY NÈ!
+    ));
 
             // Đăng ký GenericRepository dùng chung cho mọi Entity
             services.AddScoped(typeof(IGenericRepository<>),typeof(GenericRepository<>));

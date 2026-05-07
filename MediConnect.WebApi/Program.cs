@@ -86,7 +86,7 @@ try
         app.UseSwaggerDocumentation();
     }
 
-    app.UseHttpsRedirection();
+    //app.UseHttpsRedirection();
     // Cho phép truy cập các file tĩnh (như ảnh upload)
     app.UseStaticFiles();
 
