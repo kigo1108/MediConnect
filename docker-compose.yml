@@ -1,6 +1,7 @@
 version: '3.8'
 
 services:
+  # 1. DATABASE CŨ CỦA BẠN (GIỮ NGUYÊN)
   mariadb:
     image: mariadb:10.11
     container_name: mediconnect_mariadb
@@ -11,12 +12,23 @@ services:
       - "3306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
-    networks:
-      - mediconnect_network
 
-networks:
-  mediconnect_network:
-    driver: bridge
+  # 2. THÙNG BACKEND MỚI
+  backend:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: mediconnect_api
+    restart: always
+    ports:
+      - "8080:8080" # Chạy ở cổng 8080 để không đụng chạm gì đến Visual Studio
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      # Trỏ kết nối vào cái thùng mariadb ở trên
+      - ConnectionStrings__DefaultConnection=Server=mariadb;Port=3306;Database=MediConnectDb;Uid=root;Pwd=RootPassword123!;Allow User Variables=true;
+    depends_on:
+      - mariadb
 
+# Giữ chặt ổ cứng chứa dữ liệu của bạn
 volumes:
   mariadb_data:
