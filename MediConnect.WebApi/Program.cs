@@ -23,10 +23,10 @@ try
         options.AddPolicy("AllowReactApp",
             policy =>
             {
-                policy.WithOrigins("http://localhost:5173") // Cổng của Vite
+                policy.AllowAnyOrigin() // Cổng của Vite
                       .AllowAnyHeader()
-                      .AllowAnyMethod()
-                      .AllowCredentials();
+                      .AllowAnyMethod();
+                      //.AllowCredentials();
             });
     });
     builder.Host.UseSerilog((context, services, configuration) => configuration
@@ -67,7 +67,7 @@ try
         app.UseSwaggerDocumentation();
     }
 
-    app.UseHttpsRedirection();
+    //app.UseHttpsRedirection();
     // Cho phép truy cập các file tĩnh (như ảnh upload)
     app.UseStaticFiles();
 
@@ -89,7 +89,7 @@ try
     "59 23 * * *", // Mã Cron: Phút 59, Giờ 23, Mỗi ngày
     new RecurringJobOptions
     {
-        TimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time") // ép múi giờ việt nam!
+        TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh") // ép múi giờ việt nam!
     });
 
     app.Run();
