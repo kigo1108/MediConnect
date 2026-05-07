@@ -4,6 +4,7 @@ using MediConnect.Application.Hubs;
 using MediConnect.Application.Interfaces;
 using MediConnect.WebApi.Extensions;
 using MediConnect.WebApi.Middlewares;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
 
@@ -52,6 +53,24 @@ try
     builder.Services.AddMemoryCache();
 
     var app = builder.Build();
+    using (var scope = app.Services.CreateScope())
+    {
+        var services = scope.ServiceProvider;
+        try
+        {
+            // Gọi DbContext của bạn ra và ép nó tự update
+            var context = services.GetRequiredService<MediConnect.Infrastructure.Data.ApplicationDbContext>();
+
+            // Lệnh này tương đương với gõ 'Update-Database' trong Visual Studio
+            context.Database.Migrate();
+
+            Log.Information("Đã đồng bộ Database (Migrations) thành công lên TiDB!");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Lỗi khi chạy Auto-Migration lên TiDB!");
+        }
+    }
 
 
     // ==========================================
@@ -67,7 +86,7 @@ try
         app.UseSwaggerDocumentation();
     }
 
-    //app.UseHttpsRedirection();
+    app.UseHttpsRedirection();
     // Cho phép truy cập các file tĩnh (như ảnh upload)
     app.UseStaticFiles();
 
