@@ -96,6 +96,7 @@ try
 }
 catch (Exception ex)
 {
+    Console.WriteLine("CRASH TẠI ĐÂY NÈ: " + ex.ToString());
     Log.Fatal(ex, "Máy chủ API bị sập trong quá trình khởi động!");
 }
 finally
