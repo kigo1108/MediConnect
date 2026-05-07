@@ -31,10 +31,21 @@ namespace MediConnect.Application.Services
             email.Body = builder.ToMessageBody();
 
             using var smtp = new SmtpClient();
-            await smtp.ConnectAsync(emailSettings["SmtpServer"], int.Parse(emailSettings["SmtpPort"]), SecureSocketOptions.StartTls);
-            await smtp.AuthenticateAsync(emailSettings["SenderEmail"], emailSettings["SenderPassword"]);
-            await smtp.SendAsync(email);
-            await smtp.DisconnectAsync(true);
+            smtp.Timeout = 10000;
+
+            try
+            {
+                await smtp.ConnectAsync(emailSettings["SmtpServer"], int.Parse(emailSettings["SmtpPort"]), SecureSocketOptions.StartTls);
+                await smtp.AuthenticateAsync(emailSettings["SenderEmail"], emailSettings["SenderPassword"]);
+                await smtp.SendAsync(email);
+                await smtp.DisconnectAsync(true);
+            }
+            catch (Exception ex)
+            {
+                // Bắt lỗi và in ra Log để chúng ta xem
+                Console.WriteLine("======= LỖI GỬI EMAIL =======");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }
