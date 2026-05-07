@@ -18,7 +18,7 @@ namespace Microsoft.Extensions.DependencyInjection
     options.UseMySql(
         connectionString,
         ServerVersion.AutoDetect(connectionString),
-        b => b.MigrationsAssembly("MediConnect.Infrastructure") // <--- CHÍNH LÀ DÒNG CHỈ ĐIỂM NÀY NÈ!
+        b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)
     ));
 
             // Đăng ký GenericRepository dùng chung cho mọi Entity
