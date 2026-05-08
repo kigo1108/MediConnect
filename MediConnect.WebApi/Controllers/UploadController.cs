@@ -43,5 +43,36 @@ namespace MediConnect.WebApi.Controllers
                 FileUrl = fileUrl
             });
         }
+
+        [HttpGet("debug-files")]
+        public IActionResult DebugFiles([FromServices] IWebHostEnvironment env)
+        {
+            // 1. Lấy thông tin đường dẫn thật trên Server
+            var contentRoot = env.ContentRootPath;
+            var webRoot = env.WebRootPath;
+
+            var wwwrootFolder = Path.Combine(contentRoot, "wwwroot");
+            var uploadsFolder = Path.Combine(wwwrootFolder, "uploads");
+
+            // 2. Thu thập lời khai
+            var report = new
+            {
+                MoiTruong = new
+                {
+                    WebRoot_HienTai = webRoot ?? "NULL (Bị rỗng)",
+                    ContentRoot_HienTai = contentRoot
+                },
+                ThuMuc = new
+                {
+                    CoThuMuc_Wwwroot_Khong = Directory.Exists(wwwrootFolder),
+                    CoThuMuc_Uploads_Khong = Directory.Exists(uploadsFolder)
+                },
+                DanhSachFile = Directory.Exists(uploadsFolder)
+                    ? Directory.GetFiles(uploadsFolder).Select(f => Path.GetFileName(f)).ToList()
+                    : new List<string>()
+            };
+
+            return Ok(report);
+        }
     }
 }
