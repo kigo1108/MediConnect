@@ -35,17 +35,18 @@ namespace MediConnect.Infrastructure.Services.External
             // 4. Đổi tên file để tránh trùng lặp (Ví dụ: "anh-the.jpg" -> "img_987asda8s7.jpg")
             string newFileName = $"file_{Guid.NewGuid()}{extension}";
 
-            // 5. Đường dẫn vật lý trên Server
-            //string webRootPath = _env.WebRootPath;
-            //if (string.IsNullOrWhiteSpace(webRootPath))
-            //{
-            //    // Nếu WebRootPath bị Null, ta mượn ContentRootPath (Thư mục chứa toàn bộ Project - CHẮC CHẮN LUÔN CÓ)
-            //    // Rồi ta tự tay ghép chữ "wwwroot" vào.
-            //    webRootPath = Path.Combine(_env.ContentRootPath, "wwwroot");
-            //}
+            //5.Đường dẫn vật lý trên Server
+            string webRootPath = _env.WebRootPath;
+            if (string.IsNullOrWhiteSpace(webRootPath))
+            {
+                // Nếu WebRootPath bị Null, ta mượn ContentRootPath (Thư mục chứa toàn bộ Project - CHẮC CHẮN LUÔN CÓ)
+                // Rồi ta tự tay ghép chữ "wwwroot" vào.
+                webRootPath = Path.Combine(_env.ContentRootPath, "wwwroot");
+            }
             string uploadFolder = Path.Combine(_env.WebRootPath, folderName);
             if (!Directory.Exists(uploadFolder))
             {
+
                 Directory.CreateDirectory(uploadFolder);
             }
 
