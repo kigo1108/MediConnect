@@ -28,7 +28,7 @@ namespace MediConnect.WebApi.Controllers
         /// </summary>
 
         [HttpPost("file")]
-        public async Task<IActionResult> UploadFile(IFormFile file)
+        public async Task<IActionResult> UploadFile([FromForm] IFormFile file)
         {
             // Nhờ Service lưu file, Service sẽ trả về: "uploads/file_123.jpg"
             var relativePath = await _fileService.UploadFileAsync(file, "uploads");
