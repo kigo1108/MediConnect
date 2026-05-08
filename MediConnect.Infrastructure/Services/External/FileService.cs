@@ -43,7 +43,7 @@ namespace MediConnect.Infrastructure.Services.External
                 // Rồi ta tự tay ghép chữ "wwwroot" vào.
                 webRootPath = Path.Combine(_env.ContentRootPath, "wwwroot");
             }
-            string uploadFolder = Path.Combine(_env.WebRootPath, folderName);
+            string uploadFolder = Path.Combine(webRootPath, folderName);
             if (!Directory.Exists(uploadFolder))
             {
 
