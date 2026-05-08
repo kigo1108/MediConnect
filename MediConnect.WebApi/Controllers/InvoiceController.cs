@@ -56,19 +56,21 @@ namespace MediConnect.WebApi.Controllers
         // 2. Quẹt thẻ xong VNPay sẽ ném user về cái link này
         [HttpGet("vnpay-return")]
         [AllowAnonymous]
-        public async Task<IActionResult> VnPayReturn()
+        public async Task<IActionResult> VnPayReturn([FromServices] IConfiguration config)
         {
             // Lấy toàn bộ tham số trên URL do VNPay nhét vào
             var queryDictionary = HttpContext.Request.Query;
 
             bool isSuccess = await _invoiceService.ProcessVnPayReturnAsync(queryDictionary);
 
+            string frontendUrl = config["FrontendBaseUrl"] ?? "http://localhost:5173";
+            frontendUrl = frontendUrl.TrimEnd('/');
             if (isSuccess)
             {
-                return Redirect("http://localhost:5173/payment-success");
+                return Redirect($"{frontendUrl}/payment-success");
             }
 
-            return Redirect("http://localhost:5173/payment-failed");
+            return Redirect($"{frontendUrl}/payment-failed");
         }
     }
 }
