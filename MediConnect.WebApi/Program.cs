@@ -7,6 +7,8 @@ using MediConnect.WebApi.Middlewares;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
+using Microsoft.Extensions.FileProviders;
+using System.IO;
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
@@ -95,7 +97,20 @@ try
 
     //app.UseHttpsRedirection();
     // Cho phép truy cập các file tĩnh (như ảnh upload)
-    app.UseStaticFiles();
+    var wwwrootPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+
+    // Đảm bảo thư mục luôn tồn tại trước khi cấu hình
+    if (!Directory.Exists(wwwrootPath))
+    {
+        Directory.CreateDirectory(wwwrootPath);
+    }
+
+    // Lắp "mắt kính" (PhysicalFileProvider) chỉ thẳng vào thư mục wwwroot
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(wwwrootPath),
+        RequestPath = ""
+    });
 
     app.UseCors("AllowReactApp");
     // 3. BẢO MẬT: Quét thẻ JWT -> Kiểm tra quyền (Bắt buộc theo thứ tự này)
