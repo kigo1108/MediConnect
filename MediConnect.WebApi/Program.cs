@@ -61,38 +61,21 @@ try
         {
             var context = services.GetRequiredService<MediConnect.Infrastructure.Data.ApplicationDbContext>();
 
-            Console.WriteLine("======== [BÁO CÁO EF CORE MIGRATION] ========");
 
             // 1. Kiểm tra những gì đã xây trên TiDB
             var applied = context.Database.GetAppliedMigrations().ToList();
-            Console.WriteLine($"[1] Số bảng đã xây trên TiDB: {applied.Count}");
 
             // 2. Kiểm tra những bản vẽ đang cầm trên tay (Pending)
             var pending = context.Database.GetPendingMigrations().ToList();
-            Console.WriteLine($"[2] Số bản vẽ đang chờ xây: {pending.Count}");
 
             if (pending.Any())
             {
-                foreach (var m in pending)
-                {
-                    Console.WriteLine($"   -> Chuẩn bị xây: {m}");
-                }
-
-                Console.WriteLine("[3] ĐANG TIẾN HÀNH XÂY...");
                 context.Database.Migrate(); // Lệnh kích hoạt
-                Console.WriteLine("[4] XÂY HOÀN TẤT THÀNH CÔNG!");
             }
-            else
-            {
-                Console.WriteLine("[3] KHÔNG CÓ BẢN VẼ NÀO ĐỂ XÂY. (Nếu DB vẫn trống, tức là nó KHÔNG tìm thấy thư mục Migrations!)");
-            }
-            Console.WriteLine("=============================================");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("======== [CẢNH BÁO LỖI NGHIÊM TRỌNG] ========");
             Console.WriteLine(ex.ToString());
-            Console.WriteLine("=============================================");
         }
     }
 
@@ -139,7 +122,7 @@ try
 }
 catch (Exception ex)
 {
-    Console.WriteLine("CRASH TẠI ĐÂY NÈ: " + ex.ToString());
+    Console.WriteLine("CRASH: " + ex.ToString());
     Log.Fatal(ex, "Máy chủ API bị sập trong quá trình khởi động!");
 }
 finally

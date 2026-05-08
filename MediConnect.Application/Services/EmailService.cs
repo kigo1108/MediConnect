@@ -35,7 +35,7 @@ namespace MediConnect.Application.Services
 
             try
             {
-                await smtp.ConnectAsync(emailSettings["SmtpServer"], 465, SecureSocketOptions.SslOnConnect);
+                await smtp.ConnectAsync(emailSettings["SmtpServer"], int.Parse(emailSettings["SmtpPort"]), SecureSocketOptions.StartTls);
                 await smtp.AuthenticateAsync(emailSettings["SenderEmail"], emailSettings["SenderPassword"]);
                 await smtp.SendAsync(email);
                 await smtp.DisconnectAsync(true);
